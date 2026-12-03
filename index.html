@@ -9,7 +9,7 @@
 <meta name="format-detection" content="telephone=no">
 <meta name="description" content="Explore NYC pickleball courts, community net hubs, bring-your-own-net locations, and potential new court spaces with PickleLook.">
 <title>PickleLook | Explore Pickleball Courts</title>
-<meta name="application-version" content="0.2.2.76">
+<meta name="application-version" content="0.2.2.77">
 <script>
   if (window.matchMedia('(prefers-color-scheme: dark)').matches)
     document.documentElement.dataset.theme = 'dark';
@@ -1015,7 +1015,7 @@ body {
 .court-travel-grid .travel-choice:hover { border-color: var(--primary); }
 .court-travel-grid .travel-choice[aria-expanded="true"] { background: var(--primary-bg); border-color: var(--primary); }
 .court-travel-grid .travel-choice:focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; }
-.court-travel-panel { margin-top: 12px; padding: 12px; border: 1px solid var(--border); border-radius: 12px; }
+.court-travel-panel { grid-column: 1 / -1; min-width: 0; padding: 12px; border: 1px solid var(--border); border-radius: 12px; }
 .court-travel-panel h5 { font: inherit; font-weight: 800; margin: 0 0 8px; }
 .court-bus-stop + .court-bus-stop { border-top: 1px solid var(--border); padding-top: 10px; margin-top: 8px; }
 .court-bus-badge { display: inline-block; padding: 3px 8px; border-radius: 6px; color: white; background: #16458b; font-size: .875em; }
@@ -2485,6 +2485,9 @@ function renderCourtTravel(site, details) {
     buttons.forEach((button, key) => button.setAttribute('aria-expanded', String(!closing && key === mode)));
     panel.replaceChildren(); panel.hidden = closing;
     if (closing) return;
+    const index = ordered.order.indexOf(mode);
+    const lastCardInRow = ordered.order[index + (index % 2 === 0 ? 1 : 0)] ?? mode;
+    buttons.get(lastCardInRow).after(panel);
     const heading = document.createElement('h5'); heading.textContent = options[mode][0]; panel.append(heading);
     if (mode === 'train') {
       panel.append(text(station
@@ -2532,6 +2535,14 @@ function renderCourtTravel(site, details) {
     } else {
       panel.append(text(site.address), links([mode === 'walk' ? 'Walking directions' : 'Driving directions', directions(mode === 'walk' ? 'walking' : 'driving')]));
     }
+    const viewport = details.getBoundingClientRect();
+    const opened = panel.getBoundingClientRect();
+    const visibleHeight = Math.min(opened.height, details.clientHeight, 128);
+    if (opened.top < viewport.top) {
+      details.scrollTop += opened.top - viewport.top;
+    } else if (opened.top + visibleHeight > viewport.bottom) {
+      details.scrollTop += opened.top + visibleHeight - viewport.bottom;
+    }
   }
   ordered.order.forEach(mode => {
     const [label, drawing] = options[mode];
@@ -2543,7 +2554,8 @@ function renderCourtTravel(site, details) {
     const labelEl = document.createElement('span'); labelEl.className = 'report-choice-title'; labelEl.textContent = label;
     button.append(icon, labelEl); button.onclick = () => open(mode); buttons.set(mode, button); grid.append(button);
   });
-  travel.append(grid, panel, text('Distances are straight-line estimates. Use directions for actual routes.', 'travel-note'));
+  grid.append(panel);
+  travel.append(grid, text('Distances are straight-line estimates. Use directions for actual routes.', 'travel-note'));
   details.append(travel);
 }
 
