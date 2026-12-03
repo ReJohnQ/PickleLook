@@ -9,7 +9,7 @@
 <meta name="format-detection" content="telephone=no">
 <meta name="description" content="Explore NYC pickleball courts, community net hubs, bring-your-own-net locations, and potential new court spaces with PickleLook.">
 <title>PickleLook | Explore Pickleball Courts</title>
-<meta name="application-version" content="0.2.2.75">
+<meta name="application-version" content="0.2.2.76">
 <script>
   if (window.matchMedia('(prefers-color-scheme: dark)').matches)
     document.documentElement.dataset.theme = 'dark';
@@ -849,7 +849,7 @@ body {
   .app-tagline-subject { text-wrap:pretty; }
   .controls-panel { padding-inline:3px; }
   .search-bar-row {
-    display:grid; grid-template-columns:repeat(6, minmax(44px, 1fr)); gap:1px;
+    display:grid; grid-template-columns:repeat(7, minmax(44px, 1fr)); gap:1px;
   }
   #mobileSearchToggle { grid-area:1 / 1; }
   #nearMeBtn {
@@ -931,6 +931,7 @@ body {
 }
 .travel-layer-btn svg, .transport-pin svg { width: 17px; height: 17px; flex: none; }
 #trainLayerBtn[aria-pressed="true"] { --layer-fill: #16458b; --layer-border: #4388ff; }
+#busLayerBtn[aria-pressed="true"] { --layer-fill: #67348b; --layer-border: #a672cd; }
 #bikeLayerBtn[aria-pressed="true"] { --layer-fill: #08634d; --layer-border: #24bf8e; }
 .search-bar-row .travel-layer-btn[aria-pressed="true"] {
   background: var(--layer-fill); border-color: var(--layer-border); color: #fff;
@@ -955,6 +956,8 @@ body {
 }
 .leaflet-bikeLines-pane { pointer-events: none; }
 .transport-pin.dock-pin svg { width: 14px; height: 14px; }
+.transport-pin.bus-pin { border-width: 1px; }
+.transport-pin.bus-pin svg { width: 13px; height: 13px; }
 .transport-pin.train-pin-compact { border-width: 1px; }
 .transport-pin.train-pin-compact svg { width: 13px; height: 13px; }
 .train-map-badges {
@@ -980,7 +983,8 @@ body {
 }
 @media (max-width: 859px) {
   .search-bar-row #trainLayerBtn { grid-area: 1 / 5; }
-  .search-bar-row #bikeLayerBtn { grid-area: 1 / 6; }
+  .search-bar-row #busLayerBtn { grid-area: 1 / 6; }
+  .search-bar-row #bikeLayerBtn { grid-area: 1 / 7; }
   .search-bar-row .travel-layer-btn { flex-direction: column; gap: 0; padding: 2px 0; font-size: .61rem; }
   .search-bar-row .travel-layer-btn svg { width: 15px; height: 15px; }
   .search-bar-row .travel-layer-btn[aria-pressed="true"] {
@@ -988,10 +992,11 @@ body {
   }
   .travel-clear { margin-top: 4px; }
 }
-@media (max-width: 274px) {
+@media (max-width: 319px) {
   .search-bar-row { grid-template-columns: repeat(4, minmax(44px, 1fr)); }
   .search-bar-row #trainLayerBtn { grid-area: 2 / 1; }
-  .search-bar-row #bikeLayerBtn { grid-area: 2 / 2; }
+  .search-bar-row #busLayerBtn { grid-area: 2 / 2; }
+  .search-bar-row #bikeLayerBtn { grid-area: 2 / 3; }
   .search-bar-row.mobile-search-open .search-input-wrap { grid-row: 3; }
 }
 .travel-summary { font-size: 1rem; color: var(--text); }
@@ -1094,6 +1099,7 @@ body {
       <svg class="restroom-symbol" id="mobileRestroomListIcon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" hidden><use href="#restroomSymbol"></use></svg>
     </button>
     <button class="action-btn travel-layer-btn" id="trainLayerBtn" type="button" aria-pressed="false" aria-controls="mapView"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="5" y="3" width="14" height="15" rx="3"/><path d="M5 11h14M9 18l-3 3m9-3 3 3M9 15h.01m6 0h.01"/></svg><span>Train</span></button>
+    <button class="action-btn travel-layer-btn" id="busLayerBtn" type="button" aria-pressed="false" aria-controls="mapView"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="3" width="16" height="16" rx="3"/><path d="M4 11h16M7 19v2m10-2v2M8 15h.01m8 0h.01"/></svg><span>Bus</span></button>
     <button class="action-btn travel-layer-btn" id="bikeLayerBtn" type="button" aria-pressed="false" aria-controls="mapView"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="5" cy="17" r="4"/><circle cx="19" cy="17" r="4"/><path d="m5 17 4-7 5 7H5m9 0 3-11h-3M8 7h4"/></svg><span>Bike</span></button>
     <span id="activeFiltersText" role="status"></span>
   </div>
@@ -1749,6 +1755,7 @@ function addCourtReport(target, site) {
 
 const travelButtons = {
   transit: document.getElementById('trainLayerBtn'),
+  bus: document.getElementById('busLayerBtn'),
   bike: document.getElementById('bikeLayerBtn')
 };
 const clearMapBtn = document.getElementById('clearMapBtn');
@@ -1779,6 +1786,11 @@ const shuttleNames = { SF: 'Franklin Av Shuttle', ST: '42 St Shuttle', SR: 'Rock
 const citiBikeMap = 'https://citibikenyc.com/map';
 const citiBikeFeed = 'https://gbfs.citibikenyc.com/gbfs/en/station_information.json';
 const bikeRoutesUrl = './data/nyc-bike-routes-v0.2.2.53.json';
+// MTA Bus Stops from NY Open Data.
+const busStopsUrl = 'https://data.ny.gov/resource/2ucp-7wg5.json';
+const busStopZoom = 15;
+const busStopColor = '#67348b';
+const busIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="3" width="16" height="16" rx="3"/><path d="M4 11h16M7 19v2m10-2v2M8 15h.01m8 0h.01"/></svg>';
 const trainIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="5" y="3" width="14" height="15" rx="3"/><path d="M5 11h14M9 18l-3 3m9-3 3 3M9 15h.01m6 0h.01"/></svg>';
 const bikeIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="5" cy="17" r="4"/><circle cx="19" cy="17" r="4"/><path d="m5 17 4-7 5 7H5m9 0 3-11h-3M8 7h4"/></svg>';
 
@@ -1795,6 +1807,13 @@ let docksPromise;
 let docks = null;
 let dockLoadError = false;
 
+let busStops = [];
+let loadedBusBounds;
+let busStopRequest;
+let busStopLoadError = false;
+
+const busStopMarkers = new Map();
+const busStopsLayer = L.layerGroup();
 const stationMarkers = new Map();
 const dockMarkers = new Map();
 const trainStationsLayer = L.layerGroup();
@@ -1876,12 +1895,12 @@ function stationPopup(name, routes) {
 }
 
 function makeTransportPin([lat, lng], label, kind, color, { compact = false, opacity = 1 } = {}) {
-  const size = compact ? 20 : kind === 'train' ? 32 : 26;
+  const size = compact || kind === 'bus' ? 20 : kind === 'train' ? 32 : 26;
   const marker = L.marker([lat, lng], {
     pane: 'travelStations', title: label, alt: label, riseOnHover: true, opacity,
     zIndexOffset: kind === 'train' && !compact ? 400 : 0,
     icon: L.divIcon({
-      className: `transport-pin ${kind}-pin${compact ? ' train-pin-compact' : ''}`, html: kind === 'train' ? trainIcon : bikeIcon,
+      className: `transport-pin ${kind}-pin${compact ? ' train-pin-compact' : ''}`, html: kind === 'train' ? trainIcon : kind === 'bus' ? busIcon : bikeIcon,
       iconSize: [size, size], popupAnchor: [0, -size / 2]
     })
   });
@@ -1988,6 +2007,25 @@ function syncVisibleMarkers(points, bounds, markers, layer, createMarker) {
   }
 }
 
+function busStopPopup({ key, name, routes }) {
+  const content = document.createElement('div');
+  content.className = 'travel-summary';
+  const stop = document.createElement('strong');
+  stop.textContent = name;
+  content.append(stop);
+  if (routes.size) {
+    const service = document.createElement('p');
+    service.textContent = [...routes].join(' · ');
+    content.append(service);
+  }
+  const actions = document.createElement('div');
+  actions.className = 'travel-actions';
+  actions.append(travelLink('Arrivals on MTA Bus Time',
+    'https://bustime.mta.info/?' + new URLSearchParams({ search: key })));
+  content.append(actions);
+  return content;
+}
+
 function refreshTravelMarkers() {
   const zoom = map.getZoom();
   const bounds = map.getBounds().pad(.15);
@@ -2008,6 +2046,13 @@ function refreshTravelMarkers() {
     trainStationsLayer.addTo(map);
   } else {
     trainStationsLayer.remove();
+  }
+  if (activeTravelLayers.has('bus') && zoom >= busStopZoom) {
+    syncVisibleMarkers(busStops, bounds, busStopMarkers, busStopsLayer, stop =>
+      makeTransportPin(stop.latlng, stop.name, 'bus', busStopColor).bindPopup(() => busStopPopup(stop)));
+    busStopsLayer.addTo(map);
+  } else {
+    busStopsLayer.remove();
   }
   if (activeTravelLayers.has('bike') && zoom >= 14 && docks) {
     syncVisibleMarkers(docks, bounds, dockMarkers, dockStationsLayer, ({ latlng, name }) =>
@@ -2033,7 +2078,7 @@ function renderTrainLabels() {
     return [L.bounds([rect.left - mapRect.left - 5, rect.top - mapRect.top - 5],
       [rect.right - mapRect.left + 5, rect.bottom - mapRect.top + 5])];
   });
-  for (const [markers, radius] of [[markerById, 17], [stationMarkers, 12], [dockMarkers, 14], [restroomMarkers, 14]]) {
+  for (const [markers, radius] of [[markerById, 17], [stationMarkers, 12], [dockMarkers, 14], [busStopMarkers, 10], [restroomMarkers, 14]]) {
     for (const marker of markers.values()) {
       if (!map.hasLayer(marker)) continue;
       const point = map.latLngToContainerPoint(marker.getLatLng());
@@ -2120,6 +2165,13 @@ function renderTravelLegend() {
     else if (map.getZoom() < 14) entries.push(['Zoom in for Citi Bike docks']);
     else entries.push(['Blue bike pins · Citi Bike']);
   }
+  if (activeTravelLayers.has('bus')) {
+    if (map.getZoom() < busStopZoom) entries.push(['Zoom in for bus stops']);
+    else if (busStopRequest) entries.push(['Loading bus stops…']);
+    else if (busStopLoadError) entries.push(['Bus stops unavailable. Toggle Bus to retry.']);
+    else if (!busStopMarkers.size) entries.push(['No MTA bus stops in this area']);
+    else entries.push(['Purple bus pins · MTA stops']);
+  }
   travelLegend.replaceChildren();
   travelLegend.hidden = !entries.length;
   for (const [label, className] of entries) {
@@ -2136,6 +2188,63 @@ function refreshTravelMap() {
   refreshTravelMarkers();
   renderTravelLegend();
   renderTrainLabels();
+}
+
+async function fetchBusStops(bounds, signal) {
+  const box = [bounds.getNorth(), bounds.getWest(), bounds.getSouth(), bounds.getEast()]
+    .map(coordinate => coordinate.toFixed(6)).join(',');
+  const pageSize = 1000;
+  const query = new URLSearchParams({
+    $select: 'stop_id,stop_name,route_short_name,latitude,longitude',
+    $where: "in_effect='true' AND revenue_stop='1' AND within_box(georeference," + box + ')',
+    $order: 'stop_id,route_short_name,:id',
+    $limit: String(pageSize)
+  });
+  const stops = new Map();
+  for (let offset = 0; ; offset += pageSize) {
+    query.set('$offset', String(offset));
+    const response = await fetch(busStopsUrl + '?' + query, { signal });
+    if (!response.ok) throw new Error('Bus stop request failed');
+    const rows = await response.json();
+    if (!Array.isArray(rows)) throw new Error('Invalid bus stop data');
+    for (const row of rows) {
+      const key = row.stop_id;
+      const name = row.stop_name?.trim();
+      const latlng = [parseFloat(row.latitude), parseFloat(row.longitude)];
+      if (!key || !name || !latlng.every(Number.isFinite)) continue;
+      if (!stops.has(key)) stops.set(key, { key, name, latlng, routes: new Set() });
+      if (row.route_short_name) stops.get(key).routes.add(row.route_short_name);
+    }
+    if (rows.length < pageSize) return [...stops.values()];
+  }
+}
+
+function updateBusStops() {
+  const visible = activeTravelLayers.has('bus') && map.getZoom() >= busStopZoom;
+  const bounds = visible ? map.getBounds().pad(.15) : null;
+  if (bounds && busStopRequest?.bounds.contains(bounds)) return;
+  busStopRequest?.controller.abort();
+  busStopRequest = null;
+  busStopLoadError = false;
+  if (!bounds || loadedBusBounds?.contains(bounds)) return;
+
+  const controller = new AbortController();
+  const request = { controller, bounds: map.getBounds().pad(.35) };
+  busStopRequest = request;
+  fetchBusStops(request.bounds, AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]))
+    .then(stops => {
+      if (busStopRequest !== request) return;
+      busStops = stops;
+      loadedBusBounds = request.bounds;
+    })
+    .catch(() => {
+      if (busStopRequest === request) busStopLoadError = true;
+    })
+    .finally(() => {
+      if (busStopRequest !== request) return;
+      busStopRequest = null;
+      refreshTravelMap();
+    });
 }
 
 function loadBikeRoutes() {
@@ -2211,6 +2320,7 @@ function setTravelLayer(mode, enabled) {
       selectTrainRoute('', false);
     }
   }
+  if (mode === 'bus') updateBusStops();
   if (mode === 'bike' && enabled) {
     loadBikeRoutes();
     loadCitiBikeDocks().catch(() => {});
@@ -2233,12 +2343,19 @@ travelButtons.bike.onclick = () => {
   if (enabled && map.getZoom() < 14) map.setZoom(14, { animate: false });
   setTravelLayer('bike', enabled);
 };
+travelButtons.bus.onclick = () => {
+  const enabled = !activeTravelLayers.has('bus');
+  if (enabled && map.getZoom() < busStopZoom) map.setZoom(busStopZoom, { animate: false });
+  setTravelLayer('bus', enabled);
+};
 map.on('moveend', () => {
+  if (activeTravelLayers.has('bus')) updateBusStops();
   if (activeTravelLayers.size) refreshTravelMap();
 });
 
 function showCourtTravel(site, mode, station, bikeLane, dock) {
   travelHighlight.clearLayers();
+  if (mode === 'bus') map.stop().setView([site.lat, site.lng], 16, { animate: false });
   setTravelLayer(mode, true);
   if (mode === 'transit' && selectedTrainRoute) selectTrainRoute('', false);
   travelSelection = { site, mode };
@@ -2268,6 +2385,7 @@ function showCourtTravel(site, mode, station, bikeLane, dock) {
     setSheetState('state-collapsed');
     travelButtons[mode].focus({ preventScroll: true });
   }
+  if (mode === 'bus') return;
   map.stop().fitBounds(bounds, { paddingTopLeft: [35, 65], paddingBottomRight: [35, 65], maxZoom: 17 });
 }
 
@@ -2375,6 +2493,7 @@ function renderCourtTravel(site, details) {
       if (station) panel.append(mapButton('Show train on map', 'transit'));
       panel.append(links(['Transit directions', directions('transit')]), text('Check current service before leaving.', 'travel-note'));
     } else if (mode === 'bus') {
+      panel.append(mapButton('Show nearby bus stops on map', 'bus'));
       const stops = verifiedCourtBusStops[site.id];
       if (stops) {
         stops.forEach(stop => {
@@ -2711,7 +2830,7 @@ function updateMapClearVisibility() {
 clearMapBtn.onclick = () => {
   const resetCourtFilters = !restroomMode && (activeBorough !== 'all' || activeType !== 'all');
   const hadSearch = Boolean(restroomMode ? restroomQuery : searchQuery);
-  const hadTravelLayers = activeTravelLayers.size > 0;
+  const lastLayerControl = travelButtons[[...activeTravelLayers].at(-1)];
   for (const mode of activeTravelLayers) setTravelLayer(mode, false);
   if (hadSearch) {
     clearTimeout(searchRenderTimer);
@@ -2728,9 +2847,8 @@ clearMapBtn.onclick = () => {
   if (!restroomMode && (hadSearch || resetCourtFilters)) renderSites();
   if (resetCourtFilters) map.flyTo(boroughCenters.all.center, boroughCenters.all.zoom, { duration: 0.6 });
   updateMapClearVisibility();
-  const nextControl = hadTravelLayers ? travelButtons.transit
-    : resetCourtFilters && mobileFilterBtn.offsetWidth ? mobileFilterBtn
-    : hadSearch && searchInput.offsetWidth ? searchInput : restroomToggle;
+  const nextControl = lastLayerControl || (resetCourtFilters && mobileFilterBtn.offsetWidth ? mobileFilterBtn
+    : hadSearch && searchInput.offsetWidth ? searchInput : restroomToggle);
   nextControl.focus({ preventScroll: true });
 };
 
