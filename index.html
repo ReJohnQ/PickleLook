@@ -9,7 +9,7 @@
 <meta name="format-detection" content="telephone=no">
 <meta name="description" content="Explore NYC pickleball courts, community net hubs, bring-your-own-net locations, and potential new court spaces with PickleLook.">
 <title>PickleLook | Explore Pickleball Courts</title>
-<meta name="application-version" content="0.2.2.80">
+<meta name="application-version" content="0.2.2.81">
 <script>
   if (window.matchMedia('(prefers-color-scheme: dark)').matches)
     document.documentElement.dataset.theme = 'dark';
@@ -1802,8 +1802,8 @@ const shuttleNames = { SF: 'Franklin Av Shuttle', ST: '42 St Shuttle', SR: 'Rock
 const citiBikeMap = 'https://citibikenyc.com/map';
 const citiBikeFeed = 'https://gbfs.citibikenyc.com/gbfs/en/station_information.json';
 const bikeRoutesUrl = './data/nyc-bike-routes-v0.2.2.53.json';
-// MTA Bus Stops from NY Open Data.
-const busStopsUrl = 'https://data.ny.gov/resource/2ucp-7wg5.json';
+// MTA stops and scheduled routes from NY Open Data (2ucp-7wg5).
+const busStopsUrl = './data/nyc-bus-stops-v0.2.2.81.json';
 const busStopZoom = 15;
 const busStopColor = '#67348b';
 const busIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="3" width="16" height="16" rx="3"/><path d="M4 11h16M7 19v2m10-2v2M8 15h.01m8 0h.01"/></svg>';
@@ -1823,9 +1823,8 @@ let docksPromise;
 let docks = null;
 let dockLoadError = false;
 
-let busStops = [];
-let loadedBusBounds;
-let busStopRequest;
+let busStops;
+let busStopsPromise;
 let busStopLoadError = false;
 
 const busStopMarkers = new Map();
@@ -2029,9 +2028,9 @@ function busStopPopup({ key, name, routes }) {
   const stop = document.createElement('strong');
   stop.textContent = name;
   content.append(stop);
-  if (routes.size) {
+  if (routes.length) {
     const service = document.createElement('p');
-    service.textContent = [...routes].join(' · ');
+    service.textContent = routes.join(' · ');
     content.append(service);
   }
   const actions = document.createElement('div');
@@ -2063,7 +2062,7 @@ function refreshTravelMarkers() {
   } else {
     trainStationsLayer.remove();
   }
-  if (activeTravelLayers.has('bus') && zoom >= busStopZoom) {
+  if (activeTravelLayers.has('bus') && zoom >= busStopZoom && busStops) {
     syncVisibleMarkers(busStops, bounds, busStopMarkers, busStopsLayer, stop =>
       makeTransportPin(stop.latlng, stop.name, 'bus', busStopColor).bindPopup(() => busStopPopup(stop)));
     busStopsLayer.addTo(map);
@@ -2183,7 +2182,7 @@ function renderTravelLegend() {
   }
   if (activeTravelLayers.has('bus')) {
     if (map.getZoom() < busStopZoom) entries.push(['Zoom in for bus stops']);
-    else if (busStopRequest) entries.push(['Loading bus stops…']);
+    else if (busStopsPromise) entries.push(['Loading bus stops…']);
     else if (busStopLoadError) entries.push(['Bus stops unavailable. Toggle Bus to retry.']);
     else if (!busStopMarkers.size) entries.push(['No MTA bus stops in this area']);
     else entries.push(['Purple bus pins · MTA stops']);
@@ -2206,60 +2205,24 @@ function refreshTravelMap() {
   renderTrainLabels();
 }
 
-async function fetchBusStops(bounds, signal) {
-  const box = [bounds.getNorth(), bounds.getWest(), bounds.getSouth(), bounds.getEast()]
-    .map(coordinate => coordinate.toFixed(6)).join(',');
-  const pageSize = 1000;
-  const query = new URLSearchParams({
-    $select: 'stop_id,stop_name,route_short_name,latitude,longitude',
-    $where: "in_effect='true' AND revenue_stop='1' AND within_box(georeference," + box + ')',
-    $order: 'stop_id,route_short_name,:id',
-    $limit: String(pageSize)
-  });
-  const stops = new Map();
-  for (let offset = 0; ; offset += pageSize) {
-    query.set('$offset', String(offset));
-    const response = await fetch(busStopsUrl + '?' + query, { signal });
-    if (!response.ok) throw new Error('Bus stop request failed');
-    const rows = await response.json();
-    if (!Array.isArray(rows)) throw new Error('Invalid bus stop data');
-    for (const row of rows) {
-      const key = row.stop_id;
-      const name = row.stop_name?.trim();
-      const latlng = [parseFloat(row.latitude), parseFloat(row.longitude)];
-      if (!key || !name || !latlng.every(Number.isFinite)) continue;
-      if (!stops.has(key)) stops.set(key, { key, name, latlng, routes: new Set() });
-      if (row.route_short_name) stops.get(key).routes.add(row.route_short_name);
-    }
-    if (rows.length < pageSize) return [...stops.values()];
-  }
-}
-
-function updateBusStops() {
-  const visible = activeTravelLayers.has('bus') && map.getZoom() >= busStopZoom;
-  const bounds = visible ? map.getBounds().pad(.15) : null;
-  if (bounds && busStopRequest?.bounds.contains(bounds)) return;
-  busStopRequest?.controller.abort();
-  busStopRequest = null;
+function loadBusStops() {
+  if (busStops || busStopsPromise) return;
   busStopLoadError = false;
-  if (!bounds || loadedBusBounds?.contains(bounds)) return;
-
-  const controller = new AbortController();
-  const request = { controller, bounds: map.getBounds().pad(.35) };
-  busStopRequest = request;
-  fetchBusStops(request.bounds, AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]))
-    .then(stops => {
-      if (busStopRequest !== request) return;
-      busStops = stops;
-      loadedBusBounds = request.bounds;
+  busStopsPromise = fetch(busStopsUrl, { signal: AbortSignal.timeout(12000) })
+    .then(response => {
+      if (!response.ok) throw new Error('Bus stops unavailable');
+      return response.json();
     })
-    .catch(() => {
-      if (busStopRequest === request) busStopLoadError = true;
+    .then(({ stops }) => {
+      if (!Array.isArray(stops) || !stops.length) throw new Error('Invalid bus stop data');
+      busStops = stops.map(([key, name, lat, lng, routes]) => ({
+        key, name, latlng: [lat, lng], routes
+      }));
     })
+    .catch(() => { busStopLoadError = true; })
     .finally(() => {
-      if (busStopRequest !== request) return;
-      busStopRequest = null;
-      refreshTravelMap();
+      busStopsPromise = null;
+      if (activeTravelLayers.has('bus')) refreshTravelMap();
     });
 }
 
@@ -2336,7 +2299,7 @@ function setTravelLayer(mode, enabled) {
       selectTrainRoute('', false);
     }
   }
-  if (mode === 'bus') updateBusStops();
+  if (mode === 'bus' && enabled) loadBusStops();
   if (mode === 'bike' && enabled) {
     loadBikeRoutes();
     loadCitiBikeDocks().catch(() => {});
@@ -2365,7 +2328,6 @@ travelButtons.bus.onclick = () => {
   setTravelLayer('bus', enabled);
 };
 map.on('moveend', () => {
-  if (activeTravelLayers.has('bus')) updateBusStops();
   if (activeTravelLayers.size) refreshTravelMap();
 });
 
