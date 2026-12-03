@@ -9,7 +9,7 @@
 <meta name="format-detection" content="telephone=no">
 <meta name="description" content="Explore NYC pickleball courts, community net hubs, bring-your-own-net locations, and potential new court spaces with PickleLook.">
 <title>PickleLook | Explore Pickleball Courts</title>
-<meta name="application-version" content="0.2.2.77">
+<meta name="application-version" content="0.2.2.78">
 <script>
   if (window.matchMedia('(prefers-color-scheme: dark)').matches)
     document.documentElement.dataset.theme = 'dark';
@@ -2353,12 +2353,12 @@ map.on('moveend', () => {
   if (activeTravelLayers.size) refreshTravelMap();
 });
 
-function showCourtTravel(site, mode, station, bikeLane, dock) {
+function showCourtTravel(site, mode, station, bikeLane, dock, { focusMap = true } = {}) {
   travelHighlight.clearLayers();
   if (mode === 'bus') map.stop().setView([site.lat, site.lng], 16, { animate: false });
   setTravelLayer(mode, true);
   if (mode === 'transit' && selectedTrainRoute) selectTrainRoute('', false);
-  travelSelection = { site, mode };
+  travelSelection = { site, mode, focusMap };
   const bounds = L.latLngBounds([[site.lat, site.lng]]);
   if (mode === 'transit' && station) {
     const { point } = station;
@@ -2381,12 +2381,18 @@ function showCourtTravel(site, mode, station, bikeLane, dock) {
       bounds.extend(latlng);
     }
   }
-  if (window.innerWidth < 860) {
+  if (focusMap && window.innerWidth < 860) {
     setSheetState('state-collapsed');
     travelButtons[mode].focus({ preventScroll: true });
   }
   if (mode === 'bus') return;
-  map.stop().fitBounds(bounds, { paddingTopLeft: [35, 65], paddingBottomRight: [35, 65], maxZoom: 17 });
+  const padding = [35, 65];
+  const minimumZoom = mode === 'bike' ? 14 : trainStationZoom;
+  if (map.getBoundsZoom(bounds, false, [padding[0] * 2, padding[1] * 2]) < minimumZoom) {
+    map.stop().setView([site.lat, site.lng], minimumZoom, { animate: false });
+  } else {
+    map.stop().fitBounds(bounds, { padding, maxZoom: 17 });
+  }
 }
 
 function travelLink(label, href) {
@@ -2523,7 +2529,7 @@ function renderCourtTravel(site, details) {
           ? `Citi Bike: ${dock.point.name} · ${travelDistance(dock.distance)}`
           : 'No Citi Bike dock listed within 1 mile.';
         if (dock && travelSelection?.site === site && travelSelection.mode === 'bike') {
-          showCourtTravel(site, 'bike', station, bikeLane, dock);
+          showCourtTravel(site, 'bike', station, bikeLane, dock, { focusMap: travelSelection.focusMap });
         }
       }).catch(() => { if (dockInfo.isConnected) dockInfo.textContent = 'Citi Bike locations are temporarily unavailable. Use the Citi Bike map.'; });
     } else if (mode === 'parking') {
@@ -2542,6 +2548,14 @@ function renderCourtTravel(site, details) {
       details.scrollTop += opened.top - viewport.top;
     } else if (opened.top + visibleHeight > viewport.bottom) {
       details.scrollTop += opened.top + visibleHeight - viewport.bottom;
+    }
+
+    const layer = mode === 'train' ? 'transit' : mode;
+    if (Object.hasOwn(travelButtons, layer)) {
+      showCourtTravel(site, layer, station, bikeLane, dock, { focusMap: false });
+      if (window.innerWidth < 860 && sheet.classList.contains('state-expanded')) {
+        setSheetState('state-half');
+      }
     }
   }
   ordered.order.forEach(mode => {
