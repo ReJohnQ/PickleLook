@@ -9,7 +9,7 @@
 <meta name="format-detection" content="telephone=no">
 <meta name="description" content="Explore NYC pickleball courts, community net hubs, bring-your-own-net locations, and potential new court spaces with PickleLook.">
 <title>PickleLook | Explore Pickleball Courts</title>
-<meta name="application-version" content="0.2.2.78">
+<meta name="application-version" content="0.2.2.79">
 <script>
   if (window.matchMedia('(prefers-color-scheme: dark)').matches)
     document.documentElement.dataset.theme = 'dark';
@@ -2353,12 +2353,12 @@ map.on('moveend', () => {
   if (activeTravelLayers.size) refreshTravelMap();
 });
 
-function showCourtTravel(site, mode, station, bikeLane, dock, { focusMap = true } = {}) {
+function showCourtTravel(site, mode, station, bikeLane, dock) {
   travelHighlight.clearLayers();
   if (mode === 'bus') map.stop().setView([site.lat, site.lng], 16, { animate: false });
   setTravelLayer(mode, true);
   if (mode === 'transit' && selectedTrainRoute) selectTrainRoute('', false);
-  travelSelection = { site, mode, focusMap };
+  travelSelection = { site, mode };
   const bounds = L.latLngBounds([[site.lat, site.lng]]);
   if (mode === 'transit' && station) {
     const { point } = station;
@@ -2380,10 +2380,6 @@ function showCourtTravel(site, mode, station, bikeLane, dock, { focusMap = true 
         .bindPopup(() => travelPopup(`Citi Bike · ${name}`)).addTo(travelHighlight);
       bounds.extend(latlng);
     }
-  }
-  if (focusMap && window.innerWidth < 860) {
-    setSheetState('state-collapsed');
-    travelButtons[mode].focus({ preventScroll: true });
   }
   if (mode === 'bus') return;
   const padding = [35, 65];
@@ -2480,12 +2476,6 @@ function renderCourtTravel(site, details) {
     const row = document.createElement('div'); row.className = 'travel-actions';
     values.forEach(([label, href]) => row.append(travelLink(label, href))); return row;
   }
-  function mapButton(label, mode) {
-    const button = document.createElement('button'); button.type = 'button'; button.className = 'action-btn';
-    button.textContent = label;
-    button.onclick = () => showCourtTravel(site, mode, station, bikeLane, dock);
-    return button;
-  }
   function open(mode) {
     const closing = buttons.get(mode).getAttribute('aria-expanded') === 'true';
     buttons.forEach((button, key) => button.setAttribute('aria-expanded', String(!closing && key === mode)));
@@ -2499,10 +2489,8 @@ function renderCourtTravel(site, details) {
       panel.append(text(station
         ? `${station.point[2]} (${station.point[3].replaceAll(' ', ' · ')}) · ${travelDistance(station.distance)}`
         : 'No NYC subway or Staten Island Railway station listed within 3 miles.'));
-      if (station) panel.append(mapButton('Show train on map', 'transit'));
       panel.append(links(['Transit directions', directions('transit')]), text('Check current service before leaving.', 'travel-note'));
     } else if (mode === 'bus') {
-      panel.append(mapButton('Show nearby bus stops on map', 'bus'));
       const stops = verifiedCourtBusStops[site.id];
       if (stops) {
         stops.forEach(stop => {
@@ -2521,15 +2509,14 @@ function renderCourtTravel(site, details) {
         ? `${bikeLane[0] || 'Nearby bike lane or path'} · ${bikeStyles[bikeLane[1]].label} · ${travelDistance(bikeLane[2])}`
         : 'No bike lane or path listed within 1 mile.'));
       const dockInfo = text('Checking Citi Bike docks…'); panel.append(dockInfo);
-      panel.append(mapButton('Show bike access on map', 'bike'),
-        links(['Bike directions', directions('bicycling')], ['Citi Bike map', citiBikeMap]));
+      panel.append(links(['Bike directions', directions('bicycling')], ['Citi Bike map', citiBikeMap]));
       loadCitiBikeDocks().then(points => {
         dock = nearestTravelPoint(site, points, 1609.344);
         if (dockInfo.isConnected) dockInfo.textContent = dock
           ? `Citi Bike: ${dock.point.name} · ${travelDistance(dock.distance)}`
           : 'No Citi Bike dock listed within 1 mile.';
         if (dock && travelSelection?.site === site && travelSelection.mode === 'bike') {
-          showCourtTravel(site, 'bike', station, bikeLane, dock, { focusMap: travelSelection.focusMap });
+          showCourtTravel(site, 'bike', station, bikeLane, dock);
         }
       }).catch(() => { if (dockInfo.isConnected) dockInfo.textContent = 'Citi Bike locations are temporarily unavailable. Use the Citi Bike map.'; });
     } else if (mode === 'parking') {
@@ -2552,7 +2539,7 @@ function renderCourtTravel(site, details) {
 
     const layer = mode === 'train' ? 'transit' : mode;
     if (Object.hasOwn(travelButtons, layer)) {
-      showCourtTravel(site, layer, station, bikeLane, dock, { focusMap: false });
+      showCourtTravel(site, layer, station, bikeLane, dock);
       if (window.innerWidth < 860 && sheet.classList.contains('state-expanded')) {
         setSheetState('state-half');
       }
