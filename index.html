@@ -9,7 +9,7 @@
 <meta name="format-detection" content="telephone=no">
 <meta name="description" content="Explore NYC pickleball courts, community net hubs, bring-your-own-net locations, and potential new court spaces with PickleLook.">
 <title>PickleLook | Explore Pickleball Courts</title>
-<meta name="application-version" content="0.2.2.73">
+<meta name="application-version" content="0.2.2.75">
 <script>
   if (window.matchMedia('(prefers-color-scheme: dark)').matches)
     document.documentElement.dataset.theme = 'dark';
@@ -587,8 +587,8 @@ body {
 .selected-court-details { padding:16px 20px calc(20px + var(--safe-bottom)); gap:10px; }
 
 .court-report { margin: 10px 0; padding: 8px 0; border-block: 1px solid var(--border); }
-.court-report-status { white-space: pre-line; padding: 10px; border-radius: 8px; background: var(--surface-subtle); }
-.court-report-quick { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: 8px; margin: 8px 0; }
+.court-report-status { white-space: pre-line; padding: 10px; border-radius: 8px; border-inline-start: 3px solid var(--primary); background: var(--surface-subtle); font-weight: 700; }
+.court-report-quick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 8px 0; }
 .court-report-quick .report-choice {
   display: grid; align-content: center; justify-items: center; gap: 8px; width: 100%; min-width: 0; min-height: 96px;
   padding: 12px 8px; text-align: center; white-space: normal; overflow-wrap: anywhere;
@@ -597,7 +597,7 @@ body {
 }
 .report-choice-icon { width: 30px; height: 30px; color: var(--primary); }
 .report-choice-icon svg { display: block; width: 100%; height: 100%; }
-.report-choice-title { font-weight: 800; line-height: 1.25; }
+.report-choice-title { max-width: 100%; min-width: 0; font-weight: 800; line-height: 1.25; }
 .court-report-quick .report-choice:hover { border-color: var(--primary); }
 .court-report-quick .report-choice[aria-pressed="true"] { border-color: var(--primary); background: var(--primary-bg); }
 .court-report-quick .report-choice:focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; }
@@ -994,13 +994,26 @@ body {
   .search-bar-row #bikeLayerBtn { grid-area: 2 / 2; }
   .search-bar-row.mobile-search-open .search-input-wrap { grid-row: 3; }
 }
-.travel-summary { font-size: .83rem; color: var(--text); }
+.travel-summary { font-size: 1rem; color: var(--text); }
 .travel-summary h4 { margin: 10px 0 4px; }
 .travel-summary p { margin: 5px 0; overflow-wrap: anywhere; }
 .travel-actions { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
 .travel-actions > * { display: inline-flex; align-items: center; min-height: 44px; }
 .travel-summary button { padding-inline: 8px; text-align: left; }
-.travel-note { font-size: .92em; }
+.travel-note { font-size: .85em; color: var(--text-muted); }
+.court-travel-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 8px 0; }
+.court-travel-grid .travel-choice {
+  display: grid; align-content: center; justify-items: center; gap: 8px; min-width: 0; width: 100%; min-height: 100px;
+  padding: 12px 8px; border: 2px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text);
+  font: inherit; font-weight: 700; text-align: center; white-space: normal; overflow-wrap: anywhere; cursor: pointer; touch-action: manipulation;
+}
+.court-travel-grid .travel-choice:hover { border-color: var(--primary); }
+.court-travel-grid .travel-choice[aria-expanded="true"] { background: var(--primary-bg); border-color: var(--primary); }
+.court-travel-grid .travel-choice:focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; }
+.court-travel-panel { margin-top: 12px; padding: 12px; border: 1px solid var(--border); border-radius: 12px; }
+.court-travel-panel h5 { font: inherit; font-weight: 800; margin: 0 0 8px; }
+.court-bus-stop + .court-bus-stop { border-top: 1px solid var(--border); padding-top: 10px; margin-top: 8px; }
+.court-bus-badge { display: inline-block; padding: 3px 8px; border-radius: 6px; color: white; background: #16458b; font-size: .875em; }
 .travel-legend {
   align-self: flex-end; max-width: min(185px, 55vw); padding: 5px 8px;
   color: var(--text); background: var(--surface); border: 1px solid var(--border);
@@ -1559,7 +1572,7 @@ function addCourtReport(target, site) {
   const section = document.createElement('section');
   section.className = 'court-report';
   const heading = document.createElement('h4');
-  heading.textContent = 'How busy is it?';
+  heading.textContent = 'Court status';
   const status = document.createElement('p');
   status.className = 'court-report-status';
   status.setAttribute('role', 'status');
@@ -1569,7 +1582,7 @@ function addCourtReport(target, site) {
   quickActions.setAttribute('role', 'group');
   quickActions.setAttribute('aria-label', 'Court updates and issue reporting');
   const prompt = document.createElement('p');
-  prompt.textContent = 'There now? Tap a card to share. No typing needed.';
+  prompt.textContent = 'There now? Tap to update.';
   section.append(heading, status, prompt, quickActions);
   const disclosure = document.createElement('details');
   disclosure.id = 'court-report-issues-' + site.id;
@@ -2267,56 +2280,151 @@ function travelLink(label, href) {
   return link;
 }
 
+// Court-specific defaults override broad geography; other courts use nearby rail access.
+function getCourtTravelOrder(site, station, origin) {
+  const localFirst = site.id === 'MAN-REC-02' || (site.borough === 'Manhattan' && site.id !== 'BKN-04');
+  const railFirst = site.id !== 'BKN-04' && station && station.distance <= 1000;
+  const usual = localFirst ? ['walk', 'bike', 'train', 'bus', 'drive', 'parking']
+    : railFirst ? ['train', 'bus', 'drive', 'parking', 'walk', 'bike']
+    : ['drive', 'parking', 'bus', 'bike', 'walk', 'train'];
+  if (!origin) return { order: usual, note: '' };
+  if (!Number.isFinite(origin.accuracy) || origin.accuracy <= 0 || origin.accuracy > 500) {
+    return { order: usual, note: 'Location is approximate; showing the court’s usual travel order.' };
+  }
+  const meters = straightLineMeters(site.lat, site.lng, origin.lat, origin.lng);
+  if (!Number.isFinite(meters)) return { order: usual, note: '' };
+  const upperMiles = (meters + origin.accuracy) / 1609.344;
+  const distance = `About ${(meters / 1609.344).toFixed(1)} mi away · straight-line estimate.`;
+  if (upperMiles <= .75) return { order: ['walk', 'bike', 'train', 'bus', 'drive', 'parking'], note: distance + ' Walk and Bike first.' };
+  if (upperMiles <= 3) return { order: ['bike', 'walk', 'train', 'bus', 'drive', 'parking'], note: distance + ' Bike and Walk first.' };
+  return { order: localFirst || railFirst ? ['train', 'bus', 'drive', 'parking', 'walk', 'bike']
+    : ['drive', 'parking', 'bus', 'train', 'walk', 'bike'], note: distance };
+}
+
+const verifiedCourtBusStops = {
+  'MAN-REC-02': [
+    { route: 'M15-SBS', stop: 'Madison St / Catherine St', direction: 'Toward South Ferry',
+      schedule: 'https://www.mta.info/schedules/bus/m15-sbs', arrivals: 'https://bustime.mta.info/?search=402112+M15-SBS' },
+    { route: 'M22', stop: 'East Broadway / Catherine St', direction: 'Toward Battery Park City',
+      schedule: 'https://www.mta.info/schedules/bus/m22', arrivals: 'https://bustime.mta.info/?search=M22' }
+  ]
+};
+
 function renderCourtTravel(site, details) {
   const station = nearestTravelPoint(site, trainStops, 5000);
   const bikeLane = closestBikeLanes[site.id];
   let dock;
   const travel = document.createElement('section');
   travel.className = 'travel-summary';
+  travel.setAttribute('aria-label', 'Getting there');
   const title = document.createElement('h4');
   title.textContent = 'Getting there';
-  const trainInfo = document.createElement('p');
-  const laneInfo = document.createElement('p');
-  const dockInfo = document.createElement('p');
-  const note = document.createElement('p');
-  note.className = 'travel-note';
-  note.textContent = 'Distances are straight-line estimates. Check current train service and dock availability before leaving.';
-
-  trainInfo.textContent = station
-    ? `Nearest train: ${station.point[2]} (${station.point[3].replaceAll(' ', ' · ')}) · ${travelDistance(station.distance)}`
-    : 'No NYC subway or Staten Island Railway station listed nearby.';
-  laneInfo.textContent = bikeLane
-    ? `Nearest bike lane or path: ${bikeLane[0] || 'Unnamed route'} · ${bikeStyles[bikeLane[1]].label} · ${travelDistance(bikeLane[2])}`
-    : 'No bike lane or path listed within 1 mile.';
-  dockInfo.textContent = 'Checking Citi Bike docks…';
-  loadCitiBikeDocks().then(points => {
-    dock = nearestTravelPoint(site, points, 1609.344);
-    if (dock && travelSelection?.site === site && travelSelection.mode === 'bike') {
-      showCourtTravel(site, 'bike', station, bikeLane, dock);
-    }
-    dockInfo.textContent = dock
-      ? `Nearest Citi Bike: ${dock.point.name} · ${travelDistance(dock.distance)}`
-      : 'No Citi Bike dock listed within 1 mile.';
-  }).catch(() => {
-    dockInfo.textContent = 'Citi Bike dock locations are temporarily unavailable.';
+  travel.append(title);
+  const ordered = getCourtTravelOrder(site, station, userCoords);
+  if (ordered.note) {
+    const orderNote = document.createElement('p');
+    orderNote.className = 'travel-note';
+    orderNote.textContent = ordered.note;
+    travel.append(orderNote);
+  }
+  const grid = document.createElement('div');
+  grid.className = 'court-travel-grid';
+  grid.setAttribute('role', 'group');
+  grid.setAttribute('aria-label', 'Travel options');
+  const panel = document.createElement('section');
+  panel.className = 'court-travel-panel';
+  panel.id = 'court-travel-panel-' + site.id;
+  panel.hidden = true;
+  panel.setAttribute('aria-label', 'Selected travel option');
+  panel.setAttribute('aria-live', 'polite');
+  const options = {
+    train: ['Train', '<rect x="6" y="2" width="16" height="21" rx="4"/><path d="M6 13h16M10 2v11M18 2v11M10 23l-3 4M18 23l3 4"/><circle cx="10" cy="18" r="1"/><circle cx="18" cy="18" r="1"/>'],
+    bus: ['Bus', '<rect x="5" y="3" width="18" height="21" rx="3"/><path d="M5 9h18M5 17h18M10 9v8M18 9v8M8 24v2M20 24v2M2 10v6M26 10v6"/><circle cx="9" cy="21" r=".8"/><circle cx="19" cy="21" r=".8"/>'],
+    bike: ['Bike', '<circle cx="6" cy="20" r="5"/><circle cx="22" cy="20" r="5"/><path d="M6 20l6-10 5 10H6M12 10h7l3 10M10 7h5M18 5h4l1 4"/>'],
+    walk: ['Walk', '<circle cx="16" cy="4" r="3"/><path d="m10 12 4-5 5 5 6 2M14 8l-3 10 6 8M11 18l-6 8M10 12l-5 3"/>'],
+    drive: ['Drive', '<path d="m5 11 3-7h12l3 7M3 11h22v12H3ZM5 23v3M23 23v3M7 16h3M18 16h3M5 11h18"/>'],
+    parking: ['Parking', '<rect x="3" y="2" width="22" height="24" rx="4"/><path d="M11 22V7h5a5 5 0 0 1 0 10h-5"/>']
+  };
+  const buttons = new Map();
+  const directions = mode => 'https://www.google.com/maps/dir/?' + new URLSearchParams({
+    api: '1', destination: site.lat + ',' + site.lng, travelmode: mode
   });
-
-  const mapActions = document.createElement('div');
-  mapActions.className = 'travel-actions';
-  for (const [mode, label] of [['transit', 'Show train on map'], ['bike', 'Show bike access on map']]) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'action-btn';
+  function text(value, className = '') {
+    const p = document.createElement('p'); p.textContent = value; p.className = className; return p;
+  }
+  function links(...values) {
+    const row = document.createElement('div'); row.className = 'travel-actions';
+    values.forEach(([label, href]) => row.append(travelLink(label, href))); return row;
+  }
+  function mapButton(label, mode) {
+    const button = document.createElement('button'); button.type = 'button'; button.className = 'action-btn';
     button.textContent = label;
     button.onclick = () => showCourtTravel(site, mode, station, bikeLane, dock);
-    mapActions.append(button);
+    return button;
   }
-  const directions = document.createElement('div');
-  directions.className = 'travel-actions';
-  const base = `https://www.google.com/maps/dir/?api=1&destination=${site.lat},${site.lng}&travelmode=`;
-  directions.append(travelLink('Transit directions', base + 'transit'),
-    travelLink('Bike directions', base + 'bicycling'), travelLink('Citi Bike map', citiBikeMap));
-  travel.append(title, trainInfo, laneInfo, dockInfo, mapActions, directions, note);
+  function open(mode) {
+    const closing = buttons.get(mode).getAttribute('aria-expanded') === 'true';
+    buttons.forEach((button, key) => button.setAttribute('aria-expanded', String(!closing && key === mode)));
+    panel.replaceChildren(); panel.hidden = closing;
+    if (closing) return;
+    const heading = document.createElement('h5'); heading.textContent = options[mode][0]; panel.append(heading);
+    if (mode === 'train') {
+      panel.append(text(station
+        ? `${station.point[2]} (${station.point[3].replaceAll(' ', ' · ')}) · ${travelDistance(station.distance)}`
+        : 'No NYC subway or Staten Island Railway station listed within 3 miles.'));
+      if (station) panel.append(mapButton('Show train on map', 'transit'));
+      panel.append(links(['Transit directions', directions('transit')]), text('Check current service before leaving.', 'travel-note'));
+    } else if (mode === 'bus') {
+      const stops = verifiedCourtBusStops[site.id];
+      if (stops) {
+        stops.forEach(stop => {
+          const block = document.createElement('div'); block.className = 'court-bus-stop';
+          const badge = document.createElement('strong'); badge.className = 'court-bus-badge'; badge.textContent = stop.route;
+          block.append(badge, text(stop.stop), text(stop.direction, 'travel-note'),
+            links(['Schedule', stop.schedule], ['MTA arrivals', stop.arrivals])); panel.append(block);
+        });
+      } else {
+        panel.append(text('Find nearby stops, routes, and arrivals on MTA.'),
+          links(['MTA routes and arrivals', 'https://bustime.mta.info/'], ['Plan a transit trip', directions('transit')]));
+      }
+      panel.append(text('Schedules and arrivals open on MTA. Transit trip planning may include trains.', 'travel-note'));
+    } else if (mode === 'bike') {
+      panel.append(text(bikeLane
+        ? `${bikeLane[0] || 'Nearby bike lane or path'} · ${bikeStyles[bikeLane[1]].label} · ${travelDistance(bikeLane[2])}`
+        : 'No bike lane or path listed within 1 mile.'));
+      const dockInfo = text('Checking Citi Bike docks…'); panel.append(dockInfo);
+      panel.append(mapButton('Show bike access on map', 'bike'),
+        links(['Bike directions', directions('bicycling')], ['Citi Bike map', citiBikeMap]));
+      loadCitiBikeDocks().then(points => {
+        dock = nearestTravelPoint(site, points, 1609.344);
+        if (dockInfo.isConnected) dockInfo.textContent = dock
+          ? `Citi Bike: ${dock.point.name} · ${travelDistance(dock.distance)}`
+          : 'No Citi Bike dock listed within 1 mile.';
+        if (dock && travelSelection?.site === site && travelSelection.mode === 'bike') {
+          showCourtTravel(site, 'bike', station, bikeLane, dock);
+        }
+      }).catch(() => { if (dockInfo.isConnected) dockInfo.textContent = 'Citi Bike locations are temporarily unavailable. Use the Citi Bike map.'; });
+    } else if (mode === 'parking') {
+      const href = 'https://www.google.com/maps/search/?' + new URLSearchParams({
+        api: '1', query: 'parking near ' + site.name + ', ' + site.address + ', ' + site.borough + ', New York'
+      });
+      panel.append(links(['Find nearby parking', href]),
+        text('Search results open in Google Maps. Check posted signs, fees, and access rules.', 'travel-note'));
+    } else {
+      panel.append(text(site.address), links([mode === 'walk' ? 'Walking directions' : 'Driving directions', directions(mode === 'walk' ? 'walking' : 'driving')]));
+    }
+  }
+  ordered.order.forEach(mode => {
+    const [label, drawing] = options[mode];
+    const button = document.createElement('button'); button.type = 'button'; button.className = 'travel-choice';
+    button.dataset.travelMode = mode;
+    button.setAttribute('aria-expanded', 'false'); button.setAttribute('aria-controls', panel.id);
+    const icon = document.createElement('span'); icon.className = 'report-choice-icon'; icon.setAttribute('aria-hidden', 'true');
+    icon.innerHTML = '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + drawing + '</svg>';
+    const labelEl = document.createElement('span'); labelEl.className = 'report-choice-title'; labelEl.textContent = label;
+    button.append(icon, labelEl); button.onclick = () => open(mode); buttons.set(mode, button); grid.append(button);
+  });
+  travel.append(grid, panel, text('Distances are straight-line estimates. Use directions for actual routes.', 'travel-note'));
   details.append(travel);
 }
 
@@ -2339,7 +2447,9 @@ function selectCourt(site, marker, card) {
   const directions = document.createElement('a'); directions.className = 'detail-directions';
   directions.textContent = '🧭 Directions'; directions.href = buildDirectionsUrl(site.lat, site.lng, site.name);
   directions.target = '_blank'; directions.rel = 'noopener noreferrer';
-  details.append(back, title, category, address, hours);
+  details.append(back, title, category, address);
+  if (reportsEnabled && site.id === reportPilotCourtId) addCourtReport(details, site);
+  details.append(hours);
   if (site.scheduleUrl) {
     const schedule = document.createElement('a');
     schedule.className = 'detail-schedule';
@@ -2350,7 +2460,6 @@ function selectCourt(site, marker, card) {
     hours.append(schedule);
   }
   details.append(courts);
-  if (reportsEnabled && site.id === reportPilotCourtId) addCourtReport(details, site);
   renderCourtTravel(site, details);
   details.append(directions);
   const restroomSection = document.createElement('section');
@@ -2697,7 +2806,7 @@ function locateUser() {
     }
     const hasAccuracy = Number.isFinite(accuracy) && accuracy > 0;
     const approximate = !hasAccuracy || accuracy > nearMeApproximateAboveMeters;
-    userCoords = { lat, lng, approximate };
+    userCoords = { lat, lng, approximate, accuracy: hasAccuracy ? accuracy : null };
     stopLocationRequest();
     trackPickleLook("near_me_success");
     renderLocationResults();
