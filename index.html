@@ -9,7 +9,7 @@
 <meta name="format-detection" content="telephone=no">
 <meta name="description" content="Explore NYC pickleball courts, community net hubs, bring-your-own-net locations, and potential new court spaces with PickleLook.">
 <title>PickleLook | Explore Pickleball Courts</title>
-<meta name="application-version" content="0.2.2.79">
+<meta name="application-version" content="0.2.2.80">
 <script>
   if (window.matchMedia('(prefers-color-scheme: dark)').matches)
     document.documentElement.dataset.theme = 'dark';
@@ -1006,12 +1006,14 @@ body {
 .travel-actions > * { display: inline-flex; align-items: center; min-height: 44px; }
 .travel-summary button { padding-inline: 8px; text-align: left; }
 .travel-note { font-size: .85em; color: var(--text-muted); }
-.court-travel-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 8px 0; }
+.court-travel-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 6px 0; }
 .court-travel-grid .travel-choice {
-  display: grid; align-content: center; justify-items: center; gap: 8px; min-width: 0; width: 100%; min-height: 100px;
-  padding: 12px 8px; border: 2px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text);
+  display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; width: 100%; min-height: 48px;
+  padding: 6px; border: 2px solid var(--border); border-radius: 9px; background: var(--surface); color: var(--text);
   font: inherit; font-weight: 700; text-align: center; white-space: normal; overflow-wrap: anywhere; cursor: pointer; touch-action: manipulation;
 }
+.court-travel-grid .report-choice-icon { width: 20px; height: 20px; flex: none; }
+.court-travel-grid .report-choice-title { font-size: .875em; }
 .court-travel-grid .travel-choice:hover { border-color: var(--primary); }
 .court-travel-grid .travel-choice[aria-expanded="true"] { background: var(--primary-bg); border-color: var(--primary); }
 .court-travel-grid .travel-choice:focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; }
@@ -1033,6 +1035,20 @@ body {
 .travel-legend .travel-shared::before { border-top: 2px dashed #53677e; }
 @media (max-width: 859px) {
   .travel-legend { margin-top: 4px; }
+  .bottom-sheet:has(#selectedCourtDetails:not([hidden])) { height: min(58%, 440px); }
+  .bottom-sheet.state-half:has(#selectedCourtDetails:not([hidden])) {
+    transform: translateY(calc(100% - min(78%, 26dvh, 180px)));
+  }
+}
+@media (min-width: 860px) and (max-height: 720px),
+       (min-width: 860px) and (max-width: 1440px) and (pointer: coarse) {
+  .app-header { padding-block: 4px; }
+  .app-brand { flex-direction: row; align-items: center; gap: 10px; }
+  .app-logo { max-width: 220px; }
+  .app-tagline { font-size: .78rem; }
+  .controls-panel { padding-block: 4px; gap: 4px; }
+  .court-filters { gap: 4px; }
+  .bottom-sheet { width: clamp(270px, 29vw, 345px); }
 }
 </style>
 <!-- PickleLook GA4: pageviews and privacy-conscious, non-identifying map interactions. -->
