@@ -9,7 +9,7 @@
 <meta name="format-detection" content="telephone=no">
 <meta name="description" content="Explore NYC pickleball courts, community net hubs, bring-your-own-net locations, and potential new court spaces with PickleLook.">
 <title>PickleLook | Explore Pickleball Courts</title>
-<meta name="application-version" content="0.2.2.81">
+<meta name="application-version" content="0.2.2.82">
 <script>
   if (window.matchMedia('(prefers-color-scheme: dark)').matches)
     document.documentElement.dataset.theme = 'dark';
@@ -588,31 +588,28 @@ body {
 
 .court-report { margin: 10px 0; padding: 8px 0; border-block: 1px solid var(--border); }
 .court-report-status { white-space: pre-line; padding: 10px; border-radius: 8px; border-inline-start: 3px solid var(--primary); background: var(--surface-subtle); font-weight: 700; }
-.court-report-quick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 8px 0; }
-.court-report-quick .report-choice {
-  display: grid; align-content: center; justify-items: center; gap: 8px; width: 100%; min-width: 0; min-height: 96px;
-  padding: 12px 8px; text-align: center; white-space: normal; overflow-wrap: anywhere;
-  border: 2px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text);
-  font: inherit; cursor: pointer; touch-action: manipulation;
-}
+.court-play-level { margin: 4px 0 10px; padding: 10px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface-subtle); }
+.court-play-level strong { display: block; }
+.court-level-stars { color: #775000; letter-spacing: .08em; margin-inline-end: 6px; }
+[data-theme="dark"] .court-level-stars { color: #ffd16f; }
+.court-level-label { font-size: 1.1em; font-weight: 800; }
+.court-report h4 { margin: 6px 0; font-size: 1rem; }
 .report-choice-icon { width: 30px; height: 30px; color: var(--primary); }
 .report-choice-icon svg { display: block; width: 100%; height: 100%; }
 .report-choice-title { max-width: 100%; min-width: 0; font-weight: 800; line-height: 1.25; }
-.court-report-quick .report-choice:hover { border-color: var(--primary); }
-.court-report-quick .report-choice[aria-pressed="true"] { border-color: var(--primary); background: var(--primary-bg); }
-.court-report-quick .report-choice:focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; }
-.court-report-quick .report-choice:disabled { opacity: .6; cursor: progress; }
 .court-report-notice:empty { display: none; }
-.court-report summary { cursor: pointer; font-weight: 700; padding: 8px 0; color: var(--primary); }
-.court-report details:not([open]) > summary { display: none; }
+.court-report summary { cursor: pointer; font-size: 1rem; font-weight: 700; padding: 10px; min-height: 44px; margin: 8px 0; color: var(--text); background: var(--primary-bg); border: 1px solid var(--primary); border-radius: 8px; }
+.court-report summary:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
 .court-report form, .court-report form > div:not([hidden]), .court-report label { display: grid; gap: 6px; }
 .court-report form { margin-top: 4px; }
 .court-report select, .court-report textarea {
   width: 100%; min-width: 0; padding: 7px; border: 1px solid var(--border);
   border-radius: 6px; background: var(--surface); color: var(--text); font: inherit;
 }
+.court-report select { min-height: 44px; }
 .court-report textarea { resize: vertical; }
-.court-report button { justify-self: start; }
+.court-report .court-report-submit { width: 100%; min-height: 44px; font-size: 1rem; background: var(--primary-bg); }
+.court-report .court-report-submit:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
 
 .selected-court-details h3 { font-size:1.15rem; margin:5px 0; }
 .selected-court-details p { margin:2px 0; line-height:1.5; }
@@ -1035,6 +1032,12 @@ body {
 .travel-legend .travel-shared::before { border-top: 2px dashed #53677e; }
 @media (max-width: 859px) {
   .travel-legend { margin-top: 4px; }
+  .selected-court-details { gap: 6px; }
+  .selected-court-details > .travel-summary { display: flex; flex-direction: column; }
+  .selected-court-details > .travel-summary > h4 { display: none; }
+  .selected-court-details > .travel-summary > .court-travel-grid { order: -1; margin: 0; gap: 4px; }
+  .court-travel-grid .travel-choice { min-height: 44px; padding: 4px; }
+  .court-travel-grid .report-choice-icon { width: 18px; height: 18px; }
   .bottom-sheet:has(#selectedCourtDetails:not([hidden])) { height: min(58%, 440px); }
   .bottom-sheet.state-half:has(#selectedCourtDetails:not([hidden])) {
     transform: translateY(calc(100% - min(78%, 26dvh, 180px)));
@@ -1532,10 +1535,25 @@ const courtReportPreview = !courtReportEndpoint &&
   new URLSearchParams(location.search).get('reportPreview') === '1';
 const reportsEnabled = Boolean(courtReportEndpoint || courtReportPreview);
 const reportPilotCourtId = 'MAN-REC-02';
-const courtProblemOptions = ['Wet or slippery', 'Net missing or damaged', 'Court appears closed'];
-const courtConditionOptions = ['Courts open', 'Games going', 'Short wait', 'Long wait', ...courtProblemOptions];
+const courtSurfaceOptions = ['Wet or slippery', 'Court dry'];
+const courtConditionOptions = ['Courts open', 'Games going', 'Short wait', 'Medium wait', 'Long wait',
+  'Need players', ...courtSurfaceOptions, 'Net missing or damaged', 'Court appears closed', 'Correct this listing'];
+const courtWaitLabels = {
+  'Courts open': 'Courts open · no wait',
+  'Short wait': 'Short wait · 1–15 min',
+  'Medium wait': 'Medium wait · 16–30 min',
+  'Long wait': 'Long wait · 31+ min'
+};
+const courtPlayLevels = {
+  beginner: ['Beginner-friendly', '★☆☆'], intermediate: ['Intermediate', '★★☆'],
+  advanced: ['Advanced', '★★★'], mixed: ['Mixed levels', '']
+};
 const courtIssueOptions = ['Court no longer exists', 'Wrong location', 'Access or hours', 'Court setup or count', 'Restroom information', 'Other'];
-const recentCourtReportWindow = 60 * 60 * 1000;
+const reportMinute = 60_000;
+const reportHour = 60 * reportMinute;
+const defaultReportWindowMinutes = 45;
+const defaultReportHistoryHours = 12;
+const defaultSurfaceWindowHours = 2;
 
 function createReportField(labelText, control) {
   const label = document.createElement('label');
@@ -1544,10 +1562,10 @@ function createReportField(labelText, control) {
   return label;
 }
 
-function courtReportSelect(choices, placeholder) {
+function courtReportSelect(choices, placeholder, labels = {}) {
   const select = document.createElement('select');
   select.append(new Option(placeholder, ''));
-  choices.forEach(choice => select.append(new Option(choice, choice)));
+  choices.forEach(choice => select.append(new Option(labels[choice] ?? choice, choice)));
   return select;
 }
 
@@ -1564,19 +1582,20 @@ async function courtReportRequest(court, report) {
   if (courtReportPreview) {
     const key = 'picklelook-preview-crowd:' + court;
     const invitationKey = 'picklelook-preview-invitation:' + court;
+    const surfaceKey = 'picklelook-preview-surface:' + court;
     if (report?.kind === 'invitation') {
       localStorage.setItem(invitationKey, JSON.stringify({ crowd: 'Players needed', reportedAt: Date.now() }));
     }
-    if (report?.kind === 'check-in') {
-      localStorage.setItem(key, JSON.stringify({ crowd: report.crowd, reportedAt: Date.now() }));
+    if (report?.kind === 'check-in' && report.crowd) {
+      const reportKey = courtSurfaceOptions.includes(report.crowd) ? surfaceKey : key;
+      localStorage.setItem(reportKey, JSON.stringify({ crowd: report.crowd, reportedAt: Date.now() }));
     }
     if (report) return { saved: true };
     const recent = JSON.parse(localStorage.getItem(key) || 'null');
     const invitation = JSON.parse(localStorage.getItem(invitationKey) || 'null') || (recent?.crowd === 'Players needed' ? recent : null);
-    return {
-      recent: recent && recent.crowd !== 'Players needed' && Date.now() - recent.reportedAt < recentCourtReportWindow ? recent : null,
-      invitation: invitation && Date.now() - invitation.reportedAt < recentCourtReportWindow ? invitation : null
-    };
+    const legacySurface = courtSurfaceOptions.includes(recent?.crowd) ? recent : null;
+    const surface = JSON.parse(localStorage.getItem(surfaceKey) || 'null') ?? legacySurface;
+    return { lastReport: legacySurface || recent?.crowd === 'Players needed' ? null : recent, invitation, surface };
   }
   const url = new URL(courtReportEndpoint);
   if (!report) url.searchParams.set('court', court);
@@ -1598,18 +1617,19 @@ function addCourtReport(target, site) {
   const status = document.createElement('p');
   status.className = 'court-report-status';
   status.setAttribute('role', 'status');
-  const choiceButtons = [];
-  const quickActions = document.createElement('div');
-  quickActions.className = 'court-report-quick';
-  quickActions.setAttribute('role', 'group');
-  quickActions.setAttribute('aria-label', 'Court updates and issue reporting');
-  const prompt = document.createElement('p');
-  prompt.textContent = 'There now? Tap to update.';
-  section.append(heading, status, prompt, quickActions);
+  const levelPanel = document.createElement('div');
+  levelPanel.className = 'court-play-level';
+  const levelTitle = document.createElement('strong');
+  levelTitle.textContent = 'Typical play level';
+  const levelResult = document.createElement('p');
+  const levelSlot = document.createElement('p');
+  levelResult.className = 'court-level-label';
+  levelResult.textContent = 'Not enough reports yet';
+  levelPanel.append(levelTitle, levelResult, levelSlot);
+  section.append(levelPanel, heading, status);
   const disclosure = document.createElement('details');
-  disclosure.id = 'court-report-issues-' + site.id;
   const summary = document.createElement('summary');
-  summary.textContent = 'Court issue or listing correction';
+  summary.textContent = 'Update court status';
   disclosure.append(summary);
 
   const form = document.createElement('form');
@@ -1618,82 +1638,145 @@ function addCourtReport(target, site) {
   notice.className = 'court-report-notice';
   const submit = document.createElement('button');
   submit.type = 'submit';
-  submit.className = 'action-btn';
+  submit.className = 'action-btn court-report-submit';
   submit.textContent = 'Send report';
 
-  const kind = courtReportSelect(['Court conditions now', 'Correct this listing'], 'Choose report type');
-  kind.value = 'Court conditions now';
-  const condition = courtReportSelect(courtProblemOptions, 'Choose what you see');
+  const condition = courtReportSelect(courtConditionOptions, 'Choose a status', courtWaitLabels);
+  const level = document.createElement('select');
+  level.append(new Option('Choose a play level', ''));
+  Object.entries(courtPlayLevels).forEach(([key, [label]]) => level.append(new Option(label, key)));
+  const levelField = createReportField('Play level (optional)', level);
   const issue = courtReportSelect(courtIssueOptions, 'Choose an issue');
   const note = document.createElement('textarea');
   note.rows = 3;
   note.minLength = 4;
   note.maxLength = 400;
   note.placeholder = 'Describe the correction. Leave out personal details.';
-  const checkInFields = document.createElement('div');
   const correctionFields = document.createElement('div');
-  checkInFields.append(createReportField('What’s happening at the court?', condition));
   correctionFields.append(createReportField('What needs updating?', issue));
   correctionFields.append(createReportField('What changed?', note));
   function updateFields() {
-    const checkIn = kind.value === 'Court conditions now';
-    checkInFields.hidden = !checkIn;
-    correctionFields.hidden = Boolean(checkIn);
-    condition.disabled = !checkIn;
-    issue.disabled = checkIn;
-    note.disabled = Boolean(checkIn);
-    condition.required = Boolean(checkIn);
-    issue.required = !checkIn;
-    note.required = !checkIn;
+    const correction = condition.value === 'Correct this listing';
+    correctionFields.hidden = !correction;
+    levelField.hidden = correction;
+    level.disabled = correction;
+    issue.disabled = !correction;
+    note.disabled = !correction;
+    issue.required = correction;
+    note.required = correction;
   }
-  kind.required = true;
-  form.append(createReportField('Report type', kind));
-  kind.addEventListener('change', updateFields);
+  condition.addEventListener('change', updateFields);
   updateFields();
-  form.append(checkInFields, correctionFields, submit);
-  disclosure.append(form);
+  form.append(createReportField('Court status', condition), levelField, correctionFields, submit);
+  disclosure.append(form, notice);
   const expiryNote = document.createElement('p');
-  expiryNote.textContent = 'Player updates expire after one hour. Listing corrections go to PickleLook for review.';
-  if (courtReportPreview) expiryNote.textContent += ' Preview corrections are not sent or saved.';
-  else expiryNote.textContent += ' Reports include your observation, time, court, and a random browser ID. Do not include personal details.';
-  section.append(disclosure, notice, expiryNote);
+  const reportPrivacyNote = courtReportPreview
+    ? ' Preview corrections are not sent or saved.'
+    : ' Reports include your observation, time, court, and a random browser ID. Do not include personal details.';
+  function showReportWindow(minutes, surfaceHours) {
+    expiryNote.textContent = `Availability updates expire after ${minutes} minutes. Wet or dry reports expire after ${surfaceHours} hours. Listing corrections go to PickleLook for review.` + reportPrivacyNote;
+  }
+  showReportWindow(defaultReportWindowMinutes, defaultSurfaceWindowHours);
+  disclosure.append(expiryNote);
+  section.append(disclosure);
   target.append(section);
 
-  let expiryTimer;
+  let statusTimer;
+  let statusRequest = 0;
+  function showReportStatus(data) {
+    clearTimeout(statusTimer);
+    if (!section.isConnected) return;
+    const { lastReport = data.recent, invitation, surface, windowMinutes = defaultReportWindowMinutes,
+      historyHours = defaultReportHistoryHours, surfaceWindowHours = defaultSurfaceWindowHours } = data;
+    const windowMs = windowMinutes * reportMinute;
+    const historyMs = historyHours * reportHour;
+    const now = Date.now();
+    const age = report => report ? Math.max(0, now - report.reportedAt) : Infinity;
+    const updateAge = age(lastReport);
+    const invitationAge = age(invitation);
+    const surfaceAge = age(surface);
+    const surfaceWindow = surfaceWindowHours * reportHour;
+    const currentSurface = surfaceAge < surfaceWindow;
+    const expiredWet = !currentSurface && surface?.crowd === 'Wet or slippery' && surfaceAge < historyMs;
+    const current = updateAge < windowMs;
+    const activeInvitation = invitationAge < windowMs;
+    const showHistory = !current && updateAge < historyMs;
+    const reportedAgo = elapsed => {
+      if (elapsed < reportMinute) return 'just reported';
+      if (elapsed < reportHour) return `${Math.floor(elapsed / reportMinute)} min ago`;
+      const hours = Math.floor(elapsed / reportHour);
+      return `${hours} ${hours === 1 ? 'hour' : 'hours'} ago`;
+    };
+    const message = current
+      ? `${lastReport.crowd} · ${reportedAgo(updateAge)}`
+      : 'No recent availability report.';
+    let surfaceMessage = '';
+    if (currentSurface) surfaceMessage = `\n${surface.crowd} · ${reportedAgo(surfaceAge)}`;
+    if (expiredWet) surfaceMessage = `\nWet or slippery · ${reportedAgo(surfaceAge)} · current surface conditions unknown`;
+    status.textContent = (courtReportPreview ? 'Preview · this browser only. ' : '') + message
+      + surfaceMessage
+      + (activeInvitation ? `\nNeed players · ${reportedAgo(invitationAge)}` : '')
+      + (showHistory ? `\nLast report (expired): ${lastReport.crowd} · ${reportedAgo(updateAge)}` : '');
+
+    const untilLiveExpiry = Math.min(
+      current ? windowMs - updateAge : Infinity,
+      activeInvitation ? windowMs - invitationAge : Infinity,
+      currentSurface ? surfaceWindow - surfaceAge : Infinity
+    );
+    const untilAgeChanges = elapsed => {
+      const unit = elapsed < reportHour ? reportMinute : reportHour;
+      return unit - elapsed % unit;
+    };
+    const untilNextChange = Math.min(
+      untilLiveExpiry,
+      current || showHistory ? untilAgeChanges(updateAge) : Infinity,
+      activeInvitation ? untilAgeChanges(invitationAge) : Infinity,
+      showHistory ? historyMs - updateAge : Infinity,
+      currentSurface || expiredWet ? untilAgeChanges(surfaceAge) : Infinity,
+      expiredWet ? historyMs - surfaceAge : Infinity
+    );
+    if (!Number.isFinite(untilNextChange)) return;
+    statusTimer = setTimeout(() => {
+      if (!section.isConnected) return;
+      showReportStatus(data);
+      if (Date.now() >= now + untilLiveExpiry) refreshStatus();
+    }, untilNextChange);
+  }
+
   async function refreshStatus() {
-    clearTimeout(expiryTimer);
+    const request = ++statusRequest;
     try {
       const data = await courtReportRequest(site.id);
-      if (!section.isConnected) return;
-      const recent = data.recent;
-      const invitation = data.invitation;
-      const updateAge = recent ? Date.now() - recent.reportedAt : Infinity;
-      const current = recent && updateAge < recentCourtReportWindow;
-      const invitationAge = invitation ? Date.now() - invitation.reportedAt : Infinity;
-      const activeInvitation = invitation && invitationAge < recentCourtReportWindow;
-      const time = value => new Date(value.reportedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-      const message = current
-        ? 'Player report: ' + recent.crowd + ' · ' + time(recent)
-        : 'No recent availability report.';
-      status.textContent = (courtReportPreview ? 'Preview · this browser only. ' : '') + message + (activeInvitation ? '\nNeed players · ' + time(invitation) : '');
-      choiceButtons.forEach(({ button, crowd }) => button.setAttribute('aria-pressed', String(Boolean(
-        crowd === 'Players needed' ? activeInvitation : current && recent.crowd === crowd
-      ))));
-      const activeAges = [current ? updateAge : null, activeInvitation ? invitationAge : null].filter(value => value !== null);
-      if (activeAges.length) expiryTimer = setTimeout(refreshStatus, recentCourtReportWindow - Math.max(0, ...activeAges) + 1000);
+      if (!section.isConnected || request !== statusRequest) return;
+      showReportWindow(data.windowMinutes ?? defaultReportWindowMinutes, data.surfaceWindowHours ?? defaultSurfaceWindowHours);
+      showReportStatus(data);
+      const result = data.playLevel;
+      const [label, stars] = courtPlayLevels[result?.level] ?? ['Not enough reports yet', ''];
+      levelResult.replaceChildren();
+      if (stars) {
+        const icon = document.createElement('span');
+        icon.className = 'court-level-stars';
+        icon.setAttribute('aria-hidden', 'true');
+        icon.textContent = stars;
+        levelResult.append(icon);
+      }
+      levelResult.append(label);
+      levelSlot.textContent = result?.slot ?? '';
     } catch {
-      if (section.isConnected) status.textContent = 'Player reports are temporarily unavailable.';
+      if (section.isConnected && request === statusRequest) {
+        showReportStatus({});
+        status.textContent = 'Player reports are temporarily unavailable.';
+      }
     }
   }
 
   const court = site.id;
-  const submitControls = [submit];
   let pending;
   let sending = false;
   async function sendReport(fields, onSaved) {
     if (sending) return;
     sending = true;
-    submitControls.forEach(button => { button.disabled = true; });
+    submit.disabled = true;
     notice.textContent = 'Sending report…';
     try {
       const fingerprint = JSON.stringify(fields);
@@ -1704,65 +1787,34 @@ function addCourtReport(target, site) {
       pending = undefined;
       const checkIn = fields.kind === 'check-in' || fields.kind === 'invitation';
       notice.textContent = courtReportPreview ? 'Preview only. Nothing was sent.'
-        : checkIn ? 'Report shared.' : 'Report sent for review.';
+        : checkIn ? 'Report posted.' : 'Report sent for review.';
       onSaved?.();
       if (checkIn) await refreshStatus();
     } catch (error) {
       notice.textContent = error.message || 'Could not send the report. Try again.';
     } finally {
       sending = false;
-      submitControls.forEach(button => { button.disabled = false; });
+      submit.disabled = false;
     }
-  }
-
-  const options = [
-    ['Courts open', 'Courts open', 'One or more courts are free to use', '<rect x="3" y="4" width="22" height="20" rx="2"/><path d="M14 4v20M3 14h22M8 4v20M20 4v20"/>'],
-    ['Games going', 'Games going', 'Players are actively playing', '<circle cx="8" cy="8" r="3"/><circle cx="21" cy="8" r="3"/><path d="M2 24v-5a6 6 0 0 1 12 0v5M15 24v-5a6 6 0 0 1 12 0v5"/>'],
-    ['Short wait', 'Short wait', 'A small queue is waiting to play', '<rect x="3" y="4" width="22" height="20" rx="2"/><path d="M3 14h22"/><circle cx="9" cy="9" r="1.5"/><circle cx="19" cy="9" r="1.5"/><circle cx="9" cy="19" r="1.5"/><circle cx="19" cy="19" r="1.5"/>'],
-    ['Long wait', 'Long wait', 'Lots of paddle stacks waiting', '<rect x="3" y="3" width="15" height="5" rx="2"/><rect x="6" y="11" width="15" height="5" rx="2"/><rect x="9" y="19" width="15" height="5" rx="2"/>'],
-    ['Need players', 'Players needed', 'Invite others to join; keeps the availability report', '<circle cx="10" cy="8" r="4"/><path d="M2 25v-4a8 8 0 0 1 16 0v4M22 9v10M17 14h10"/>'],
-    ['Court issue', null, 'Report a wet surface, missing net, closure, or listing correction', '<path d="M14 3 27 25H1Z"/><path d="M14 10v7M14 21v.1"/>']
-  ];
-  for (const [label, crowd, detail, drawing] of options) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'report-choice';
-    const icon = document.createElement('span');
-    icon.className = 'report-choice-icon';
-    icon.setAttribute('aria-hidden', 'true');
-    icon.innerHTML = '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + drawing + '</svg>';
-    const title = document.createElement('span');
-    title.className = 'report-choice-title'; title.textContent = label;
-    button.append(icon, title);
-    button.setAttribute('aria-label', (crowd ? 'Report: ' : 'Open: ') + label + '. ' + detail);
-    button.title = detail;
-    if (crowd) {
-      button.setAttribute('aria-pressed', 'false');
-      button.addEventListener('click', () => sendReport({ kind: crowd === 'Players needed' ? 'invitation' : 'check-in', crowd }));
-      submitControls.push(button);
-      choiceButtons.push({ button, crowd });
-    } else {
-      button.setAttribute('aria-controls', disclosure.id);
-      button.setAttribute('aria-expanded', 'false');
-      disclosure.addEventListener('toggle', () => button.setAttribute('aria-expanded', String(disclosure.open)));
-      button.addEventListener('click', () => {
-        disclosure.open = true;
-        button.setAttribute('aria-expanded', 'true');
-        kind.focus({ preventScroll: true });
-        disclosure.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-      });
-    }
-    quickActions.append(button);
   }
 
   form.addEventListener('submit', event => {
     event.preventDefault();
-    const fields = condition.disabled
-      ? { kind: 'correction', issue: issue.value, note: note.value.trim() }
-      : { kind: 'check-in', crowd: condition.value };
+    if (!condition.value && !level.value) {
+      notice.textContent = 'Choose a court update or play level.';
+      return;
+    }
+    let fields;
+    if (condition.value === 'Correct this listing') {
+      fields = { kind: 'correction', issue: issue.value, note: note.value.trim() };
+    } else {
+      const invitation = condition.value === 'Need players';
+      fields = { kind: invitation ? 'invitation' : 'check-in' };
+      if (condition.value) fields.crowd = invitation ? 'Players needed' : condition.value;
+      if (level.value) fields.level = level.value;
+    }
     sendReport(fields, () => {
       form.reset();
-      kind.value = 'Court conditions now';
       updateFields();
     });
   });
@@ -2538,6 +2590,16 @@ function renderCourtTravel(site, details) {
   details.append(travel);
 }
 
+function positionCourtTravel(details) {
+  const travel = details.querySelector(':scope > .travel-summary');
+  if (!travel) return;
+  if (desktopCourtList.matches) {
+    details.querySelector('.detail-directions').before(travel);
+  } else {
+    details.querySelector('.detail-address').after(travel);
+  }
+}
+
 function selectCourt(site, marker, card) {
   travelSelection = null;
   travelHighlight.clearLayers();
@@ -2551,7 +2613,7 @@ function selectCourt(site, marker, card) {
   back.onclick = () => { details.hidden = true; document.getElementById('sheetCardsContainer').hidden = false; setSheetState('state-expanded'); };
   const title = document.createElement('h3'); title.textContent = site.name;
   const category = document.createElement('p'); category.textContent = courtTypeLabel(site) + ' · ' + site.neighborhood + ', ' + site.borough;
-  const address = document.createElement('p'); address.textContent = site.address;
+  const address = document.createElement('p'); address.className = 'detail-address'; address.textContent = site.address;
   const hours = document.createElement('p'); hours.textContent = site.scheduleUrl ? '⏰ ' : '⏰ Hours: ' + site.hours;
   const courts = document.createElement('p'); courts.textContent = '🏸 Courts: ' + courtCountLabel(site) + ' (' + site.conditions + ')';
   const directions = document.createElement('a'); directions.className = 'detail-directions';
@@ -2572,6 +2634,7 @@ function selectCourt(site, marker, card) {
   details.append(courts);
   renderCourtTravel(site, details);
   details.append(directions);
+  positionCourtTravel(details);
   const restroomSection = document.createElement('section');
   restroomSection.className = 'restroom-section';
   details.append(restroomSection);
@@ -3178,6 +3241,7 @@ map.on('moveend', () => {
 
 // Recheck list visibility when switching layouts and keep the current mobile sheet state.
 desktopCourtList.addEventListener('change', () => {
+  positionCourtTravel(document.getElementById('selectedCourtDetails'));
   const state = sheet.classList.contains('state-expanded') ? 'state-expanded' :
     sheet.classList.contains('state-half') ? 'state-half' : 'state-collapsed';
   setSheetState(state);
