@@ -315,7 +315,8 @@ body {
 .restroom-symbol { width:22px; height:22px; flex:none; fill:currentColor; }
 .restroom-toggle[aria-pressed="true"] { background:#345ba5; color:#fff; }
 .map-floating-controls .fab-btn { align-self:flex-end; }
-.map-restroom-pin { display:grid; place-items:center; border-radius:50%; background:#345ba5; color:#fff; border:2px solid #fff; box-shadow:0 1px 4px #0007; font-size:15px; }
+.map-restroom-pin { display:grid; place-items:center; border-radius:50%; background:#345ba5; color:#fff; border:2px solid #fff; box-shadow:0 0 0 1px #142033, 0 1px 4px #0007; }
+.map-restroom-pin .restroom-symbol { width:18px; height:18px; }
 .restroom-data-source { display:block; margin:0 0 8px; font-size:.8rem; color:var(--text); }
 .fab-btn:active { transform: scale(0.92); }
 
@@ -538,7 +539,7 @@ body {
 .map-court-pin {
   width: 28px;
   height: 28px;
-  box-shadow: 0 2px 6px rgba(0,0,0,0.35);
+  box-shadow: 0 0 0 1px #142033, 0 2px 6px rgba(0,0,0,0.35);
   font-size: 12px;
   transition: transform 0.15s;
 }
@@ -829,7 +830,7 @@ body {
     gap:3px; padding:1px 6px; text-align:center;
   }
   .app-header .app-brand {
-    grid-area:1 / 2; justify-self:center; width:100%; max-width:250px;
+    grid-area:1 / 2; justify-self:center; width:100%;
     align-items:center; gap:2px;
   }
   .app-header .header-tools { display:contents; }
@@ -840,7 +841,7 @@ body {
   }
   .app-brand .app-titles { width:100%; text-align:center; }
   .app-logo {
-    max-width:250px;
+    max-width:none;
   }
   .app-tagline { font-size:.6rem; line-height:1.1; }
   .app-tagline-subject { text-wrap:pretty; }
@@ -953,7 +954,7 @@ body {
 }
 .transport-pin {
   display: grid; place-items: center; border-radius: 50%; background: var(--pin-color, #1459a1);
-  border: 2px solid #fff; color: #fff; box-shadow: 0 1px 5px #0008;
+  border: 2px solid #fff; color: #fff; box-shadow: 0 0 0 1px #142033, 0 1px 5px #0008;
 }
 .leaflet-bikeLines-pane { pointer-events: none; }
 .transport-pin.dock-pin svg { width: 14px; height: 14px; }
@@ -1129,26 +1130,33 @@ body {
   --court-orange: #ff9a45;
   --court-orange-bg: #38271c;
 }
+/* Use lime for Pickle and the ball, orange for Look and the kitchen.
+   For map icons, pair light fills with dark details or dark fills with light
+   details. Use outlines over variable map backgrounds and retain distinct
+   symbols or labels so court types and layers are recognizable without color.
+   Reserve official transit colors for their routes and test both themes. */
 .app-logo {
+  --brand-lime: #b6ff00;
+  --brand-orange: #ff8a24;
   container-type: inline-size;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 2%;
-  padding-inline: 3%;
-  background: #0b1422;
+  padding-inline: 5px;
+  background: #051326;
 }
-.brand-court-icon { flex: 0 0 27%; min-width: 0; height: 94%; object-fit: contain; }
+.brand-court-icon { flex: 0 1 34%; width: 34%; min-width: 0; height: 86%; }
 .brand-wordmark {
   flex: none;
-  font: 900 10cqw/1 var(--font);
+  font: 900 12.5cqw/1 var(--font);
   letter-spacing: -.035em;
   white-space: nowrap;
-  color: #aaff20;
+  color: var(--brand-lime);
   -webkit-text-size-adjust: none;
   text-size-adjust: none;
 }
-.brand-wordmark > span { color: #28c9f5; }
+.brand-wordmark > span { color: var(--brand-orange); }
 .court-report summary, .court-report .court-report-submit {
   border-color: var(--pickle-green);
   background: var(--pickle-green-bg);
@@ -1190,7 +1198,21 @@ body {
 <header class="app-header">
   <div class="app-brand">
     <div class="app-logo" aria-hidden="true">
-      <img class="brand-court-icon" src="data:image/webp;base64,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" alt="">
+      <svg class="brand-court-icon" viewBox="0 0 150 62" focusable="false" xmlns="http://www.w3.org/2000/svg">
+        <path fill="#2413f5" d="M29 25h92l26 34H3z"/>
+        <path fill="var(--brand-orange)" d="M63 25h24l12 34H51z"/>
+        <path fill="none" stroke="#fff" stroke-width="3.5" stroke-linejoin="round" d="M29 25h92l26 34H3zM16 42h118M63 25 51 59m36-34 12 34"/>
+        <path fill="#fff" stroke="#051326" stroke-width="2" stroke-linejoin="round" d="M75 55 59 37a21 21 0 1 1 32 0z"/>
+        <circle cx="75" cy="23" r="16" fill="var(--brand-lime)" stroke="#080c12" stroke-width="3"/>
+        <g fill="#080c12">
+          <circle cx="68.5" cy="16" r="2.5"/>
+          <circle cx="81.5" cy="16" r="2.5"/>
+          <circle cx="75" cy="23" r="2.5"/>
+          <circle cx="68" cy="27" r="2.5"/>
+          <circle cx="82" cy="27" r="2.5"/>
+          <circle cx="75" cy="32" r="2.5"/>
+        </g>
+      </svg>
       <span class="brand-wordmark">Pickle<span>Look</span></span>
     </div>
     <div class="app-titles">
@@ -1331,11 +1353,11 @@ const closedSitesArchive = allSitesData.filter(site => site.availability === 'te
 const sitesData = allSitesData.filter(site => site.cat !== 'candidate' && site.availability !== 'temporarily_closed');
 
 const typeConfig = {
-  "active": { label: "Outdoor", color: "#aaff20", ink: "#142208", symbol: "O" },
+  "active": { label: "Outdoor", color: "#b6ff00", ink: "#142208", symbol: "O" },
   "byon": { label: "Bring Your Own Net", color: "#1971c2", symbol: "B" },
   "indoor": { label: "Indoor", color: "#d6336c", symbol: "I" },
-  "scheduled": { label: "Mixed Use · Scheduled", color: "#7048e8", symbol: "M" },
-  "interim": { label: "Pop-up / Temporary", color: "#7048e8", symbol: "M" }
+  "scheduled": { label: "Mixed Use · Scheduled", color: "#ff8a24", ink: "#142208", symbol: "M" },
+  "interim": { label: "Pop-up / Temporary", color: "#ff8a24", ink: "#142208", symbol: "M" }
 };
 
 const boroughCenters = {
@@ -1504,7 +1526,7 @@ function renderSites() {
     marker.bindPopup(() => `
       <div style="font-family:var(--font); font-size:12px; line-height:1.35; min-width:210px;">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
-          <span class="status-badge" style="background:${conf.color};">${courtTypeLabel(site)}</span>
+          <span class="status-badge" style="background:${conf.color};color:${conf.ink || '#fff'};">${courtTypeLabel(site)}</span>
         </div>
         <h4 style="font-size:13px; font-weight:800; margin:5px 0 2px;">${site.name}</h4>
         <div style="color:var(--text-muted); font-size:11px;">${site.address}, ${site.neighborhood}</div>
@@ -1541,7 +1563,7 @@ function renderCourtListIfOpen() {
     card.innerHTML = `
       <div class="card-headline-row">
         <div class="card-title">${site.name}</div>
-        <span class="status-badge" style="background:${conf.color};">${courtTypeLabel(site)}</span>
+        <span class="status-badge" style="background:${conf.color};color:${conf.ink || '#fff'};">${courtTypeLabel(site)}</span>
       </div>
       <div class="card-subloc">${site.neighborhood}, ${site.borough} · ${courtCountLabel(site)}${distanceLabel}</div>
       <div class="card-timing-pill">⏰ ${site.hours}</div>
@@ -3244,7 +3266,7 @@ themeToggleBtn.onclick = () => {
 const restroomToggle = document.getElementById('restroomToggle');
 const restroomLayer = L.layerGroup().addTo(map);
 const restroomPin = L.divIcon({
-  className: 'map-restroom-pin', html: '<span aria-hidden="true">🚻</span>',
+  className: 'map-restroom-pin', html: '<svg class="restroom-symbol" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#restroomSymbol"></use></svg>',
   iconSize: [30, 30], iconAnchor: [15, 15], popupAnchor: [0, -15]
 });
 const restroomLibraries = new Set(['NYPL', 'BPL', 'QPL']);
