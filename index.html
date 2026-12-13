@@ -1063,13 +1063,20 @@ body {
   .bottom-sheet.is-dragging { transition: none; }
 
   .court-play-level {
-    margin: 8px 0 0;
+    margin: 4px 0 0;
     padding: 6px 8px;
     overflow-wrap: anywhere;
   }
+  .court-report { margin: 4px 0; padding: 4px 0; }
+  .court-report-summary h4 { margin: 0 0 3px; }
+  .court-report-status { padding: 4px 8px; line-height: 1.25; }
+  .court-report summary { margin: 4px 0; padding: 6px 8px; line-height: 1.2; }
   .court-play-level strong,
-  .court-play-level .court-level-label { display: inline; font-size: inherit; }
-  .court-play-level strong::after { content: ' · '; }
+  .court-play-level .court-level-label,
+  .court-play-level .court-level-slot { display: inline; font-size: inherit; }
+  .court-play-level strong::after,
+  .court-play-level .court-level-slot:not(:empty)::before { content: ' · '; }
+  .court-play-level .court-level-slot { color: var(--text-muted); }
   .court-play-level .court-level-slot:empty { display: none; }
 }
 @media (min-width: 860px) and (max-height: 720px),
@@ -1114,11 +1121,13 @@ body {
   --pickle-green: #3b6900;
   --pickle-green-bg: #edf7df;
   --court-orange: #a63c00;
+  --court-orange-bg: #fff1e4;
 }
 [data-theme="dark"] {
   --pickle-green: #aaff20;
   --pickle-green-bg: #273719;
   --court-orange: #ff9a45;
+  --court-orange-bg: #38271c;
 }
 .app-logo {
   container-type: inline-size;
@@ -1144,6 +1153,12 @@ body {
   border-color: var(--pickle-green);
   background: var(--pickle-green-bg);
 }
+.court-play-level summary, .court-play-level .court-report-submit {
+  border-color: var(--court-orange);
+  background: var(--court-orange-bg);
+}
+.court-report summary::marker { color: var(--pickle-green); }
+.court-play-level summary::marker { color: var(--court-orange); }
 .court-report-status.has-court-alert { border-inline-start-color: var(--court-orange); }
 .court-alert { color: var(--court-orange); }
 #nearMeBtn[aria-pressed="true"], .mobile-gps-fab[aria-pressed="true"] {
@@ -1729,12 +1744,12 @@ function addCourtReport(target, site) {
   const levelPanel = document.createElement('div');
   levelPanel.className = 'court-play-level';
   const levelTitle = document.createElement('strong');
-  levelTitle.textContent = 'Typical play level';
+  levelTitle.textContent = 'Play level';
   const levelResult = document.createElement('p');
   const levelSlot = document.createElement('p');
   levelSlot.className = 'court-level-slot';
   levelResult.className = 'court-level-label';
-  levelResult.textContent = 'Not enough reports yet';
+  levelResult.textContent = 'Too few reports';
   levelPanel.append(levelTitle, levelResult, levelSlot);
   const statusPanel = document.createElement('div');
   statusPanel.className = 'court-report-summary';
@@ -1761,7 +1776,7 @@ function addCourtReport(target, site) {
   level.required = true;
   const levelDisclosure = document.createElement('details');
   const levelSummary = document.createElement('summary');
-  levelSummary.textContent = 'Report typical play level';
+  levelSummary.textContent = 'Report play level';
   const levelForm = document.createElement('form');
   const levelSubmit = submit.cloneNode();
   levelSubmit.textContent = 'Send play level';
@@ -1830,7 +1845,7 @@ function addCourtReport(target, site) {
     };
     const message = current
       ? `${lastReport.crowd} · ${reportedAgo(updateAge)}`
-      : 'No recent availability report.';
+      : 'No recent reports';
     const availabilityAlert = current && ['Long wait', 'Net missing or damaged', 'Court appears closed'].includes(lastReport.crowd);
     const surfaceAlert = currentSurface && surface.crowd === 'Wet or slippery';
     status.classList.toggle('has-court-alert', availabilityAlert || surfaceAlert);
@@ -1884,7 +1899,7 @@ function addCourtReport(target, site) {
       showReportWindow(data.windowMinutes ?? defaultReportWindowMinutes, data.surfaceWindowHours ?? defaultSurfaceWindowHours);
       showReportStatus(data);
       const result = data.playLevel;
-      const [label, stars] = courtPlayLevels[result?.level] ?? ['Not enough reports yet', ''];
+      const [label, stars] = courtPlayLevels[result?.level] ?? ['Too few reports', ''];
       levelResult.replaceChildren();
       if (stars) {
         const icon = document.createElement('span');
