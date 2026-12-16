@@ -1126,7 +1126,7 @@ body {
   .court-play-level { margin: 0; }
   .court-report-summary h4 { margin: 0 0 4px; }
   .selected-court-details .court-report-status { padding: 6px; line-height: 1.3; }
-  .court-report > details { grid-column: 1 / -1; min-width: 0; }
+  .court-report > * { grid-column: 1 / -1; min-width: 0; }
   .court-report-choice + .court-report-choice { margin-top: 4px; }
   .court-report summary { margin: 0; }
 }
@@ -1701,8 +1701,7 @@ const courtStatusIcons = {
   'Courts open': '✅', 'Games going': '🏓', 'Short wait': '⏱️',
   'Medium wait': '⏳', 'Long wait': '⌛', 'Need players': '👥',
   'Wet or slippery': '💧', 'Court dry': '☀️',
-  'Net missing or damaged': '⚠️', 'Court appears closed': '🚫',
-  'Correct this listing': '✏️'
+  'Net missing or damaged': '⚠️', 'Court appears closed': '🚫'
 };
 const courtWaitLabels = {
   'Courts open': 'Courts open · no wait',
@@ -1796,7 +1795,6 @@ function addCourtReport(target, site) {
   const statusPanel = document.createElement('div');
   statusPanel.className = 'court-report-summary';
   statusPanel.append(heading, status);
-  section.append(levelPanel, statusPanel);
   const notice = document.createElement('p');
   notice.setAttribute('role', 'status');
   notice.className = 'court-report-notice';
@@ -1813,12 +1811,13 @@ function addCourtReport(target, site) {
   level.required = true;
   const levelDisclosure = document.createElement('details');
   const levelSummary = document.createElement('summary');
-  levelSummary.textContent = 'Report play level';
+  levelSummary.textContent = 'Report level';
+  levelDisclosure.className = 'court-report-choice';
   const levelForm = document.createElement('form');
   const levelSubmit = submit.cloneNode();
-  levelSubmit.textContent = 'Send play level';
+  levelSubmit.textContent = 'Send report';
   const levelNotice = notice.cloneNode();
-  levelForm.append(createReportField('What level do you usually see here at this time?', level), levelSubmit);
+  levelForm.append(createReportField('Typical level now', level), levelSubmit);
   levelDisclosure.append(levelSummary, levelForm, levelNotice);
   levelPanel.append(levelDisclosure);
   const issue = courtReportSelect(courtIssueOptions, 'Choose an issue');
@@ -1829,12 +1828,12 @@ function addCourtReport(target, site) {
   note.placeholder = 'Describe the correction. Leave out personal details.';
   issue.required = note.required = true;
   const reportSections = [
-    { title: 'Choose games or wait time', choices: courtGameOptions },
-    { title: 'Choose court conditions', choices: courtConditionOptions },
-    { title: 'Correct this listing' }
+    { title: 'Games & waits', choices: courtGameOptions },
+    { title: 'Court conditions', choices: courtConditionOptions },
+    { title: 'Fix listing' }
   ];
   const reportButtons = [levelSubmit];
-  const [gameExpiry, conditionExpiry, correctionNote] = reportSections.map(({ title, choices }) => {
+  const [games, conditions, correction] = reportSections.map(({ title, choices }) => {
     const disclosure = document.createElement('details');
     disclosure.className = 'court-report-choice';
     const summary = document.createElement('summary');
@@ -1869,17 +1868,20 @@ function addCourtReport(target, site) {
     }
     form.append(button);
     disclosure.append(summary, form, feedback, help);
-    section.append(disclosure);
-    return help;
+    return { disclosure, help };
   });
-  correctionNote.textContent = courtReportPreview
+  correction.help.textContent = courtReportPreview
     ? 'Preview corrections are not sent or saved.'
     : 'Listing corrections go to PickleLook for review. Reports include your observation, time, court, and a random browser ID. Do not include personal details.';
   function showReportWindow(minutes, surfaceHours) {
-    gameExpiry.textContent = `Availability updates expire after ${minutes} minutes.`;
-    conditionExpiry.textContent = `Wet or dry reports expire after ${surfaceHours} hours.`;
+    games.help.textContent = `Expires in ${minutes} min.`;
+    conditions.help.textContent = `Wet or dry reports expire in ${surfaceHours} hr.`;
   }
   showReportWindow(defaultReportWindowMinutes, defaultSurfaceWindowHours);
+  const reportOrder = site.cat === 'indoor'
+    ? [games.disclosure, levelPanel, conditions.disclosure]
+    : [conditions.disclosure, games.disclosure, levelPanel];
+  section.append(statusPanel, ...reportOrder, correction.disclosure);
   target.append(section);
 
   let statusTimer;
@@ -2798,12 +2800,9 @@ function positionCourtDetails(details) {
   const travel = details.querySelector(':scope > .travel-summary');
   if (!travel) return;
   const report = details.querySelector(':scope > .court-report');
-  const playLevel = report?.querySelector('.court-play-level');
   if (desktopCourtList.matches) {
-    if (playLevel) report.prepend(playLevel);
     details.querySelector('.detail-directions').before(travel);
   } else {
-    if (playLevel) report.append(playLevel);
     (report ?? details.querySelector('.detail-address')).after(travel);
   }
 }
